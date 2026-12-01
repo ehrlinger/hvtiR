@@ -231,8 +231,8 @@ already advises on them; rejecting them would break those studies.
 
 ## Amendment 2026-12-01: seeding an exploration from a checkpoint
 
-**Status:** proposed, 2026-12-01; the decisions below are recommendations
-until John adopts them. Depends on `study_restore()` in hvtiRutilities
+**Status:** approved, 2026-12-01. John adopted all four seed decisions as
+recommended; each is marked **(decided)**. Depends on `study_restore()` in hvtiRutilities
 (`dev/specs/2026-12-01-submission-reproducibility-design.md`, section 4.4),
 which must ship first.
 
@@ -284,21 +284,21 @@ it stops and says to register a new dataset instead. A rebuild of the parent's
 data is the parent's business, and the exploration keeps reading the version
 the tag names.
 
-### Seed decisions (proposed)
+### Seed decisions
 
-1. **Data by reference, not copied.** One copy of each version, and the
+1. **Data by reference, not copied.** **(decided)** One copy of each version, and the
    exploration's numbers stay traceable to the exact files the publication
    read. Rejected: copying, which doubles storage and breaks that link. Cost:
    the exploration depends on the parent's `_archive/` surviving, the same
    retention rule the submission design's decision 7 asks for.
-2. **`tag` is required, with no default.** "Latest" changes under you; a fork
+2. **`tag` is required, with no default.** **(decided)** "Latest" changes under you; a fork
    should name the state it starts from.
-3. **A seeded `setup()` defaults to not moving pins.** The exploration first
+3. **A seeded `setup()` defaults to not moving pins.** **(decided)** The exploration first
    reproduces the published state, and the analyst updates deliberately with
    `update()` afterwards. Passing `upgrade = TRUE` explicitly still moves
    them. This is the one place `setup()`'s `upgrade` default depends on
    another argument, and the documentation says so.
-4. **Argument names `from` and `tag`.** Short, and read naturally as
+4. **Argument names `from` and `tag`.** **(decided)** Short, and read naturally as
    `setup(derived_from = 935, from = "/studies/.../st935", tag = "manuscript_published-1")`.
 
 ### Tests
