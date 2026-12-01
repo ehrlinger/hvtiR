@@ -2653,6 +2653,64 @@ test_that("setup() aborts on unmet requirements, lockfile unchanged", {
   expect_no_match(err, "(the default) resolves", fixed = TRUE)
 })
 
+test_that("the unmet abort says why the install failed and where the log is", {
+  root <- withr::local_tempdir()
+  local_setup(
+    run_status = 5L,
+    run_output = paste0(
+      "HVTIR_RAISEERR=ragg: configuration failed, {freetype2} not found\n",
+      "HVTIR_UNMET=hvtiPlotR needs ragg (>= 1.2.1), has none\n"
+    )
+  )
+  err <- tryCatch(setup("A study", 7L, root = root), error = conditionMessage)
+  expect_match(err, "hvtiPlotR needs ragg", fixed = TRUE)
+  # The reason, braces and all, rather than only "still unmet".
+  expect_match(err, "ragg: configuration failed, {freetype2} not found",
+               fixed = TRUE)
+  expect_match(err, "renv/logs/setup-", fixed = TRUE)
+  expect_length(list.files(file.path(root, "renv", "logs")), 1L)
+})
+
+test_that("source_repos_notice warns on Linux without a binary repository", {
+  local_mocked_bindings(sys_name = function() "Linux")
+  expect_message(
+    source_repos_notice(c(CRAN = "https://cloud.r-project.org")),
+    "compile from source"
+  )
+  expect_message(
+    source_repos_notice(c(CRAN = "https://ppm.example.org/cran/latest")),
+    "__linux__"
+  )
+  expect_true(suppressMessages(source_repos_notice(c(CRAN = "u"))))
+  expect_silent(source_repos_notice(
+    c(CRAN = "https://ppm.example.org/cran/__linux__/rhel9/latest")
+  ))
+  expect_false(source_repos_notice(
+    c(CRAN = "https://ppm.example.org/cran/__linux__/rhel9/latest")
+  ))
+})
+
+test_that("source_repos_notice is quiet off Linux", {
+  local_mocked_bindings(sys_name = function() "Darwin")
+  expect_silent(source_repos_notice(c(CRAN = "https://cloud.r-project.org")))
+})
+
+test_that("setup warns before installing from source repositories on Linux", {
+  root <- withr::local_tempdir()
+  local_setup()
+  local_mocked_bindings(sys_name = function() "Linux")
+  withr::local_options(repos = c(CRAN = "https://cloud.r-project.org"))
+  msgs <- character()
+  withCallingHandlers(
+    setup("A study", 7L, root = root),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_true(any(grepl("compile from source", msgs, fixed = TRUE)))
+})
+
 test_that("raised packages that moved get their own group in the report", {
   got <- grouped_moves(
     c("hvtiR:1.0->1.1", "officer:0.7.4->0.7.7", "cpp11:0.5.4->0.5.5"),

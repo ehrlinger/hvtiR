@@ -200,6 +200,37 @@ absolute_path <- function(path) {
 #' @noRd
 os_type <- function() .Platform$OS.type
 
+#' `Sys.info()[["sysname"]]`, as a seam the tests replace
+#' @noRd
+sys_name <- function() Sys.info()[["sysname"]]
+
+#' Say so when installs on Linux will compile from source
+#'
+#' CRAN and Package Manager's plain URLs serve Linux source packages, so every
+#' install compiles: arrow took 28 minutes on a server, and a package whose
+#' system libraries are missing fails outright. Package Manager serves the same
+#' snapshot as binaries under `__linux__/<distro>/`. The distro is not guessed
+#' here; the user's profile is where that URL belongs.
+#' @param repos The repositories the installs use.
+#' @return `TRUE` when it warned, invisibly.
+#' @noRd
+source_repos_notice <- function(repos) {
+  if (!identical(sys_name(), "Linux")) return(invisible(FALSE))
+  if (any(grepl("/__linux__/", repos, fixed = TRUE))) {
+    return(invisible(FALSE))
+  }
+  cli::cli_alert_warning(paste(
+    "No repository here serves Linux binaries, so packages may compile from",
+    "source: slower, and a package whose system libraries are missing fails."
+  ))
+  cli::cli_alert_info(paste(
+    "Set {.code options(repos = )} in {.file ~/.Rprofile} to Posit Package",
+    "Manager's binary URL, the one with {.code __linux__/<distro>/} in it,",
+    "then run {.fn setup} again."
+  ))
+  invisible(TRUE)
+}
+
 #' Whether this session holds a DLL open from inside the study, on Windows
 #'
 #' Windows locks a loaded DLL, and this session stays alive while the fresh R
@@ -1098,15 +1129,24 @@ abort_stage <- function(result, raw, root, upgrade = TRUE) {
   if (length(unmet)) {
     reqs <- strsplit(unmet[1L], ";", fixed = TRUE)[[1L]]
     reqs <- escape_braces(reqs)
+    # Why the install of the unmet packages failed, which the child prints and
+    # nothing else reports.
+    raise_err <- escape_braces(child_value(result$output, "HVTIR_RAISEERR"))
     cli::cli_abort(c(
       "Packages in the study's library do not meet their version requirements:",
       stats::setNames(reqs, rep("x", length(reqs))),
       i = "{.file renv.lock} is unchanged.",
       if (upgrade) {
-        c(i = paste(
-          "{.fn setup} tried to install the required versions and some are",
-          "still unmet. Install them by hand, then run {.fn setup} again."
-        ))
+        c(
+          i = paste(
+            "{.fn setup} tried to install the required versions and some are",
+            "still unmet. Install them by hand, then run {.fn setup} again."
+          ),
+          if (length(raise_err)) {
+            c(x = paste("The install stopped:", raise_err[1L]))
+          },
+          i = "Full output: {.file {save_setup_log(raw, root)}}"
+        )
       } else {
         c(i = paste(
           "{.code upgrade = TRUE} (the default) resolves them by installing",
@@ -1934,6 +1974,7 @@ setup <- function(study, study_tracker_id = NULL, root = NULL, adopt = FALSE,
   # A failure of these stops setup; anything else is left out and recorded.
   essential <- c("hvtiR", members()$package)
 
+  source_repos_notice(if (length(repos)) repos else getOption("repos"))
   cli::cli_alert_info(
     "Installing the study's packages; this can take several minutes."
   )
