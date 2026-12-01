@@ -223,13 +223,16 @@ fresh_r_hvtir_version <- function() {
   script <- tempfile(fileext = ".R")
   on.exit(unlink(script), add = TRUE)
   write_script(paste(
-    'cat(if (requireNamespace("hvtiR", quietly = TRUE))',
-    'format(utils::packageVersion("hvtiR")) else "FALSE", "\\n")'
+    'cat("HVTIR_VERSION=", if (requireNamespace("hvtiR", quietly = TRUE))',
+    'format(utils::packageVersion("hvtiR")) else "FALSE", "\\n", sep = "")'
   ), script)
   run <- run_outside_project(script, capture = TRUE)
   if (run$status != 0L) return(NULL)
   lines <- trimws(strsplit(run$output, "\n", fixed = TRUE)[[1L]])
-  found <- grep("^[0-9]+([.-][0-9]+)+$", lines, value = TRUE)
+  # The marker keeps a profile's own output from being read as the answer.
+  found <- sub("^HVTIR_VERSION=", "", grep(
+    "^HVTIR_VERSION=[0-9]+([.-][0-9]+)+$", lines, value = TRUE
+  ))
   if (length(found) == 0L) return(NULL)
   package_version(found[[length(found)]])
 }
@@ -1655,11 +1658,11 @@ guard_session <- function(root, study, study_tracker_id,
       c(
         x = paste(
           "A fresh R session outside any project loads {.pkg hvtiR} {fresh}",
-          "from your user library, older than this session's {mine}, so its",
-          "{.fn setup} may not accept what this one passes it."
+          "from the user or site library, older than this session's {mine},",
+          "so its {.fn setup} may not accept what this one passes it."
         ),
         i = paste(
-          "Update it there from a session outside any project:",
+          "Update it from a session started outside any project:",
           "{.code pak::pak(\"ehrlinger/hvtiR\")}."
         )
       )

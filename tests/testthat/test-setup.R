@@ -1509,7 +1509,7 @@ test_that("a workspace_prefs that is not a flag stops before any step", {
 # A fresh R outside any project that cannot load hvtiR: setup() then refuses,
 # as it did before it could start that session itself.
 no_fresh_r <- function(script, capture = FALSE) {
-  list(status = 0L, output = "FALSE")
+  list(status = 0L, output = "HVTIR_VERSION=FALSE")
 }
 
 test_that("the guard's offered command keeps workspace_prefs = FALSE", {
@@ -1683,7 +1683,9 @@ fresh_r <- function(log, found = format(utils::packageVersion("hvtiR")),
   function(script, capture = FALSE) {
     code <- readLines(script)
     log$scripts <- c(log$scripts, list(code))
-    if (capture) return(list(status = 0L, output = found))
+    if (capture) {
+      return(list(status = 0L, output = paste0("HVTIR_VERSION=", found)))
+    }
     save_line <- grep("^saveRDS\\(", code, value = TRUE)
     if (status == 0L) saveRDS(log$result, parse(text = save_line)[[1L]]$file)
     list(status = status, output = "")
@@ -1872,14 +1874,18 @@ test_that("fresh_r_hvtir_version reads the version the fresh R prints", {
   answer <- function(output, status = 0L) {
     function(script, capture = FALSE) list(status = status, output = output)
   }
-  local_mocked_bindings(run_outside_project = answer("1.3.12\n"))
+  local_mocked_bindings(run_outside_project = answer("HVTIR_VERSION=1.3.12\n"))
   expect_identical(fresh_r_hvtir_version(), package_version("1.3.12"))
-  local_mocked_bindings(run_outside_project = answer("FALSE\n"))
+  local_mocked_bindings(run_outside_project = answer("HVTIR_VERSION=FALSE\n"))
   expect_null(fresh_r_hvtir_version())
-  # A profile's chatter around the answer is ignored.
-  local_mocked_bindings(run_outside_project = answer("hello\n1.4.0 \nbye"))
+  # A profile's output around the answer, a date included, is ignored.
+  local_mocked_bindings(run_outside_project = answer(
+    "hello\nHVTIR_VERSION=1.4.0 \n2026-12-01"
+  ))
   expect_identical(fresh_r_hvtir_version(), package_version("1.4.0"))
-  local_mocked_bindings(run_outside_project = answer("1.3.12", status = 1L))
+  local_mocked_bindings(
+    run_outside_project = answer("HVTIR_VERSION=1.3.12", status = 1L)
+  )
   expect_null(fresh_r_hvtir_version())
 })
 
