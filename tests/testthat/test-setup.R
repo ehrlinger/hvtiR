@@ -2448,13 +2448,46 @@ test_that("binary_repos keeps the study URL when the session's differs", {
 
 test_that("binary_repos leaves a binary or non-PPM study URL alone", {
   expect_identical(binary_repos(c(CRAN = bin), c(CRAN = bin)), c(CRAN = bin))
-  cran <- "https://cloud.r-project.org"
-  expect_identical(binary_repos(c(CRAN = cran), c(CRAN = bin)), c(CRAN = cran))
   expect_identical(
     binary_repos(c(CRAN = "https://cran.r-project.org/"), c(CRAN = bin)),
     c(CRAN = "https://cran.r-project.org/")
   )
   expect_null(binary_repos(NULL, c(CRAN = bin)))
+})
+
+test_that("binary_repos swaps default CRAN for the session's latest binary", {
+  # A child started with --vanilla never sees the site profile, so R's default
+  # CRAN is what renv recorded; it serves Linux source only.
+  cloud <- "https://cloud.r-project.org"
+  expect_identical(binary_repos(c(CRAN = cloud), c(CRAN = bin)), c(CRAN = bin))
+  expect_identical(binary_repos(c(CRAN = paste0(cloud, "/")), c(CRAN = bin)),
+                   c(CRAN = bin))
+  expect_identical(binary_repos(c(CRAN = "@CRAN@"), c(CRAN = bin)),
+                   c(CRAN = bin))
+  # Only a "latest" binary carries what cloud does; a dated one could lack
+  # the versions the lock records.
+  dated <- sub("latest", "2026-10-01", bin, fixed = TRUE)
+  expect_identical(binary_repos(c(CRAN = cloud), c(CRAN = dated)),
+                   c(CRAN = cloud))
+  # Nothing to swap to, or under another name.
+  expect_identical(binary_repos(c(CRAN = cloud), c(CRAN = src)),
+                   c(CRAN = cloud))
+  expect_identical(binary_repos(c(CRAN = cloud), c(PPM = bin)),
+                   c(CRAN = cloud))
+  # A mirror someone chose is theirs.
+  expect_identical(
+    binary_repos(c(CRAN = "https://cran.r-project.org"), c(CRAN = bin)),
+    c(CRAN = "https://cran.r-project.org")
+  )
+})
+
+test_that("session_repos drops R's unset placeholder", {
+  withr::local_options(repos = c(CRAN = bin))
+  expect_identical(session_repos(), c(CRAN = bin))
+  withr::local_options(repos = c(CRAN = "@CRAN@"))
+  expect_null(session_repos())
+  withr::local_options(repos = NULL)
+  expect_null(session_repos())
 })
 
 test_that("binary_repos handles several named repos independently", {
@@ -2505,6 +2538,37 @@ test_that("setup keeps the study URL when the session has no binary form", {
   expect_match(log$expr, src, fixed = TRUE)
   expect_false(grepl("lockfile_write", log$expr, fixed = TRUE))
   expect_false(grepl("recording it", paste(msgs, collapse = ""), fixed = TRUE))
+})
+
+test_that("a study with no lockfile installs from the session's repos", {
+  # Its children run --vanilla and would otherwise fall back to R's default
+  # CRAN, which the first snapshot then records.
+  root <- withr::local_tempdir()
+  withr::local_options(repos = c(CRAN = bin))
+  log <- local_setup()
+  msgs <- testthat::capture_messages(setup("A study", 7L, root = root))
+  expect_identical(log$pak_lib[[1L]]$repos, c(CRAN = bin))
+  expect_match(log$expr1, bin, fixed = TRUE)
+  expect_match(log$expr1, "repos = hvtir_repos", fixed = TRUE)
+  expect_match(log$expr, bin, fixed = TRUE)
+  expect_false(grepl("recording it", paste(msgs, collapse = ""), fixed = TRUE))
+})
+
+test_that("a study locked to R's default CRAN moves to the binary URL", {
+  root <- withr::local_tempdir()
+  writeLines("{}", file.path(root, "renv.lock"))
+  withr::local_options(repos = c(CRAN = bin))
+  log <- local_setup(
+    locked = "pkgA", lock_repos = "CRAN=https://cloud.r-project.org",
+    restore_output = "HVTIR_LIB=@LIB@\nHVTIR_LOCKVER=pkgA:1.0:\n"
+  )
+  msgs <- paste(testthat::capture_messages(setup("A study", 7L, root = root)),
+                collapse = "")
+  expect_identical(log$pak_lib[[1L]]$repos, c(CRAN = bin))
+  expect_match(log$expr, "lockfile_write", fixed = TRUE)
+  expect_match(msgs, "in place of", fixed = TRUE)
+  expect_match(msgs, "cloud.r-project.org", fixed = TRUE)
+  expect_match(msgs, "recording it in renv.lock", fixed = TRUE)
 })
 
 # The version-floor step, run against temporary libraries.

@@ -624,6 +624,14 @@ unlink_expr <- function(lib_var) {
 #' its `__linux__/<distro>/` form: same scheme, host, port, path and
 #' snapshot. The distro is never guessed and the snapshot never changed.
 #'
+#' R's default CRAN (`https://cloud.r-project.org`, or `@CRAN@` unset) is also
+#' replaced, by the session repository of the same name whose URL is a
+#' `__linux__/<distro>/latest` one: that is what a child started with
+#' `--vanilla`, which never reads the site profile, records in a new study's
+#' lockfile. Only `latest`, which carries what CRAN does; a dated snapshot
+#' could lack the versions the lock records. A mirror named otherwise was
+#' someone's choice and is kept.
+#'
 #' Self-contained base R, because the children evaluate its deparsed source.
 #' @param study The study's repositories, a named character vector.
 #' @param session The session's repositories, e.g. `getOption("repos")`.
@@ -631,8 +639,16 @@ unlink_expr <- function(lib_var) {
 #'   session has one.
 #' @noRd
 binary_repos <- function(study, session) {
+  snames <- names(session)
   session <- as.character(session)
+  default_cran <- c("https://cloud.r-project.org", "@CRAN@")
   for (i in seq_along(study)) {
+    if (sub("/$", "", study[[i]]) %in% default_cran) {
+      same <- !is.null(snames) & snames %in% names(study)[i]
+      hit <- which(same & grepl("/__linux__/[^/]+/latest/?$", session))
+      if (length(hit)) study[[i]] <- session[[hit[1L]]]
+      next
+    }
     parts <- regmatches(
       study[[i]],
       regexec("^(https?://[^/]+(?:/[^/]+)*)/([^/]+)/?$", study[[i]],
@@ -649,6 +665,18 @@ binary_repos <- function(study, session) {
     if (any(found)) study[[i]] <- session[found][[1L]]
   }
   study
+}
+
+#' This session's repositories, without R's unset placeholder
+#'
+#' The children run with `--vanilla` and never read the site profile, which is
+#' where a server names its Package Manager, so they are handed these.
+#' @return A named character vector, or `NULL` when none is set.
+#' @noRd
+session_repos <- function() {
+  repos <- getOption("repos")
+  repos <- repos[!is.na(repos) & nzchar(repos) & repos != "@CRAN@"]
+  if (length(repos)) repos else NULL
 }
 
 #' Child code that sets the repositories for the run
@@ -1954,13 +1982,21 @@ setup <- function(study, study_tracker_id = NULL, root = NULL, adopt = FALSE,
   # some packages (arrow needs a C++20 compiler) cannot compile with the
   # server's default one. The session's repository is the same Package Manager
   # served as binaries.
-  repos <- binary_repos(study_repos, getOption("repos"))
-  record <- !identical(unname(repos), unname(study_repos))
+  # A study with no lockfile yet takes the session's: its children would
+  # otherwise fall back to R's default CRAN, and the snapshot record that.
+  session <- session_repos()
+  repos <- if (is.null(study_repos)) {
+    session
+  } else {
+    binary_repos(study_repos, session)
+  }
+  record <- !is.null(study_repos) &&
+    !identical(unname(repos), unname(study_repos))
   if (record) {
     cli::cli_alert_info(paste(
-      "Using {.url {repos[repos != study_repos][[1L]]}} (the binary form of",
-      "the study's {.url {study_repos[repos != study_repos][[1L]]}}) for",
-      "installs, and recording it in renv.lock."
+      "Using {.url {repos[repos != study_repos][[1L]]}} in place of the",
+      "study's {.url {study_repos[repos != study_repos][[1L]]}}, which serves",
+      "Linux source only, for installs, and recording it in renv.lock."
     ))
   }
 
