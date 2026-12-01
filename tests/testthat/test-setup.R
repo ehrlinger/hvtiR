@@ -1676,8 +1676,10 @@ test_that("an old hvtiRutilities and root NULL install nothing first", {
 # setup() from inside a project starts a fresh R outside any project itself.
 
 # Stands in for run_outside_project(): records each script, answers the
-# check for hvtiR with `found`, and saves `result` where the run asks.
-fresh_r <- function(log, found = "TRUE", status = 0L) {
+# check for hvtiR with `found` (the version the fresh R loads, or "FALSE"),
+# and saves `result` where the run asks.
+fresh_r <- function(log, found = format(utils::packageVersion("hvtiR")),
+                    status = 0L) {
   function(script, capture = FALSE) {
     code <- readLines(script)
     log$scripts <- c(log$scripts, list(code))
@@ -1826,6 +1828,59 @@ test_that("setup refuses when a fresh R cannot load hvtiR", {
   expect_match(err, "hvtiR::setup(root = \"/studies/demo\"", fixed = TRUE)
   # Only the check ran.
   expect_length(log$scripts, 1L)
+})
+
+test_that("setup refuses when the fresh R loads an older hvtiR", {
+  log <- new.env()
+  mine <- utils::packageVersion("hvtiR")
+  older <- package_version("1.0.0")
+  local_mocked_bindings(
+    renv_state = function(...) "active",
+    run_outside_project = fresh_r(log, found = format(older)),
+    utilities_fn = function(name) stop("must not be reached"),
+    open_project = function(root) stop("must not be reached")
+  )
+  withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
+  err <- tryCatch(setup("A study", 7L), error = conditionMessage)
+  # Both versions, and the two ways out.
+  expect_match(err, format(older), fixed = TRUE)
+  expect_match(err, format(mine), fixed = TRUE)
+  expect_match(err, "pak::pak(\"ehrlinger/hvtiR\")", fixed = TRUE)
+  expect_match(err, "hvtiR::setup(root = \"/studies/demo\"", fixed = TRUE)
+  # Only the check ran: the older setup() would have failed on an argument it
+  # does not know.
+  expect_length(log$scripts, 1L)
+})
+
+test_that("a fresh R with a newer hvtiR still reruns setup", {
+  log <- new.env()
+  log$result <- list()
+  newer <- utils::packageVersion("hvtiR")
+  newer <- package_version(paste0(newer$major + 1L, ".0.0"))
+  local_mocked_bindings(
+    renv_state = function(...) "active",
+    run_outside_project = fresh_r(log, found = format(newer)),
+    open_project = function(root) NULL,
+    set_workspace_prefs = function() NULL
+  )
+  withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
+  expect_identical(setup("A study", 7L), list())
+  expect_length(log$scripts, 2L)
+})
+
+test_that("fresh_r_hvtir_version reads the version the fresh R prints", {
+  answer <- function(output, status = 0L) {
+    function(script, capture = FALSE) list(status = status, output = output)
+  }
+  local_mocked_bindings(run_outside_project = answer("1.3.12\n"))
+  expect_identical(fresh_r_hvtir_version(), package_version("1.3.12"))
+  local_mocked_bindings(run_outside_project = answer("FALSE\n"))
+  expect_null(fresh_r_hvtir_version())
+  # A profile's chatter around the answer is ignored.
+  local_mocked_bindings(run_outside_project = answer("hello\n1.4.0 \nbye"))
+  expect_identical(fresh_r_hvtir_version(), package_version("1.4.0"))
+  local_mocked_bindings(run_outside_project = answer("1.3.12", status = 1L))
+  expect_null(fresh_r_hvtir_version())
 })
 
 test_that("a failed run in the fresh R stops and opens nothing", {
