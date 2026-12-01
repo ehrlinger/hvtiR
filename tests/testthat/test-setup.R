@@ -2681,6 +2681,13 @@ test_that("source_repos_notice warns on Linux without a binary repository", {
     source_repos_notice(c(CRAN = "https://ppm.example.org/cran/latest")),
     "__linux__"
   )
+  # Names what it checked, and that the lockfile's repository wins.
+  expect_message(
+    source_repos_notice(c(CRAN = "https://ppm.example.org/cran/latest")),
+    "ppm.example.org/cran/latest", fixed = TRUE
+  )
+  expect_message(source_repos_notice(c(CRAN = "u")), "renv.lock",
+                 fixed = TRUE)
   expect_true(suppressMessages(source_repos_notice(c(CRAN = "u"))))
   expect_silent(source_repos_notice(
     c(CRAN = "https://ppm.example.org/cran/__linux__/rhel9/latest")

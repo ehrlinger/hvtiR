@@ -220,13 +220,15 @@ source_repos_notice <- function(repos) {
     return(invisible(FALSE))
   }
   cli::cli_alert_warning(paste(
-    "No repository here serves Linux binaries, so packages may compile from",
-    "source: slower, and a package whose system libraries are missing fails."
+    "No repository serves Linux binaries ({.url {unname(repos)}}), so",
+    "packages may compile from source: slower, and a package whose system",
+    "libraries are missing fails."
   ))
   cli::cli_alert_info(paste(
-    "Set {.code options(repos = )} in {.file ~/.Rprofile} to Posit Package",
-    "Manager's binary URL, the one with {.code __linux__/<distro>/} in it,",
-    "then run {.fn setup} again."
+    "For binaries, interrupt and set Posit Package Manager's URL with",
+    "{.code __linux__/<distro>/} in it: in {.file renv.lock} when the study",
+    "has one, as its repository is the one used, otherwise in",
+    "{.code options(repos = )} in {.file ~/.Rprofile}."
   ))
   invisible(TRUE)
 }
