@@ -1,6 +1,9 @@
 # Exploratory studies derived from a registered study
 
 Status: approved, 2026-11-09. Decisions marked **(decided)** are John's.
+Amended 2026-12-01: an exploration may be seeded from a checkpoint of its
+parent, opt-in, which narrows decision 2. See
+[the amendment](#amendment-2026-12-01-seeding-an-exploration-from-a-checkpoint).
 
 ## The problem
 
@@ -39,7 +42,8 @@ Measured on `main` on 2026-11-09. Every reader coerces the value to an integer:
    readers above, across three repositories and two languages.
 2. **It starts from an empty layout.** **(decided)** Nothing is copied or
    linked from the parent: no data, no `renv.lock`, no code. Only the link
-   back to the parent is recorded.
+   back to the parent is recorded. *Amended 2026-12-01:* this stays the
+   default; seeding from a parent checkpoint is opt-in (see the amendment).
 3. **The entry point is `setup(derived_from = )`.** **(decided)** No new
    export.
 4. **The ID format is `x<parent>-<workspace8>`.** **(decided)** It needs no
@@ -217,9 +221,109 @@ already advises on them; rejecting them would break those studies.
 - Checking the parent ID against the live Tracker. No reader does that today,
   and the StudyTracker Workspace API is not built.
 - Inheriting anything from the parent. If that is wanted later, it would be an
-  opt-in argument.
+  opt-in argument. *Amended 2026-12-01:* it is wanted, and it is that
+  opt-in argument; see the amendment below.
 - Provisioning a `CORR_STUDIES` repository or writing `checkpoint: remote:` on
   promotion. No tool does this for a registered study either. It belongs to
   the Workspace API.
 - Telling the Tracker about the lineage. `derived_from` is recorded so that the
   Workspace API can read it when it exists.
+
+## Amendment 2026-12-01: seeding an exploration from a checkpoint
+
+**Status:** proposed, 2026-12-01; the decisions below are recommendations
+until John adopts them. Depends on `study_restore()` in hvtiRutilities
+(`dev/specs/2026-12-01-submission-reproducibility-design.md`, section 4.4),
+which must ship first.
+
+### The problem
+
+A published study is frozen and usually closed. A new analysis that builds on
+it, such as the ST935 clustering-for-clinicians work, needs the published
+state as its starting point: the same code, the same package versions and the
+same data versions. Neither route fits today:
+
+- `setup(derived_from = 935)` starts empty (decision 2), so the analyst copies
+  code and data by hand and the link to the published versions is lost.
+- Working inside the published study collides with the freeze and with
+  `study_close("published")`, and files the new work under the parent's
+  Study Tracker record.
+
+### The change
+
+`setup()` and `study_setup()` gain two named-only arguments, after
+`derived_from`:
+
+- `from`: the parent study's root.
+- `tag`: a checkpoint tag in the parent's `.checkpoint/repo`, such as
+  `"manuscript_published-1"`.
+
+Both or neither; either requires `derived_from`, and `derived_from` must equal
+the parent's `study_tracker_id`, read from `from`'s `_study.yml`. Without them
+an exploration starts empty, as decision 2 says.
+
+With them, the exploration is set up as today (its own provisional ID, local
+checkpoints, promotion unchanged) and then seeded through `study_restore()`'s
+machinery:
+
+| piece | seeded as |
+|---|---|
+| code | the tag's snapshot, copied into the exploration's layout |
+| `renv.lock` | the tag's lockfile; `setup()` restores it without moving a pin (seed decision 3) |
+| data | **by reference.** The tag's manifest entries are recorded as inherited, and read from the parent's datasets folder and `_archive/`, checked by hash. Nothing is copied |
+| new data | registered in the exploration's own datasets folder, as in any study |
+| identity | `_study.yml` gains `seeded_from: {study_tracker_id, tag, commit}`, written once, like `derived_from` |
+
+Unlike a `study_restore()` copy, a seeded exploration is **live**: it is not
+frozen, it checkpoints, and it can be promoted. Its first checkpoint records
+`seeded_from`, so its history starts at the published state rather than at
+nothing.
+
+An inherited dataset is read-only in the exploration: `update_manifest()` on
+it stops and says to register a new dataset instead. A rebuild of the parent's
+data is the parent's business, and the exploration keeps reading the version
+the tag names.
+
+### Seed decisions (proposed)
+
+1. **Data by reference, not copied.** One copy of each version, and the
+   exploration's numbers stay traceable to the exact files the publication
+   read. Rejected: copying, which doubles storage and breaks that link. Cost:
+   the exploration depends on the parent's `_archive/` surviving, the same
+   retention rule the submission design's decision 7 asks for.
+2. **`tag` is required, with no default.** "Latest" changes under you; a fork
+   should name the state it starts from.
+3. **A seeded `setup()` defaults to not moving pins.** The exploration first
+   reproduces the published state, and the analyst updates deliberately with
+   `update()` afterwards. Passing `upgrade = TRUE` explicitly still moves
+   them. This is the one place `setup()`'s `upgrade` default depends on
+   another argument, and the documentation says so.
+4. **Argument names `from` and `tag`.** Short, and read naturally as
+   `setup(derived_from = 935, from = "/studies/.../st935", tag = "manuscript_published-1")`.
+
+### Tests
+
+- **hvtiRutilities:** seeding a temp exploration from a temp parent's tag
+  copies the tag's code and lockfile byte-identically, records `seeded_from`,
+  and `read_built()` there returns the parent's tagged version from its
+  `_archive/`. `update_manifest()` on an inherited dataset stops; registering
+  a new one passes. `derived_from` not matching `from`'s ID, an unknown tag, or
+  only one of `from` and `tag` each stop before anything is written.
+- **hvtiR**, through the mocked seam: `from` and `tag` reach `study_setup()`;
+  a seeded call reaches the installer with pins held unless `upgrade = TRUE`
+  is passed; the one-call `pak` test still passes.
+
+### Release order
+
+After hvtiRutilities ships `study_restore()`: hvtiRutilities adds the seeding
+to `study_setup()`, a patch bump; then hvtiR passes `from` and `tag` through
+and moves `UTILITIES_FLOOR` to that release, in its own patch bump. That floor
+move is safe here: a new exploration has no frozen state for the install to
+disturb, unlike the freeze guard's bootstrap problem.
+
+### Documentation
+
+Forking is documented in hvtiRutilities' `vignette("study-lifecycle")`
+(submission design, "Team adoption"), which ships before this amendment is
+built. `vignette("start-here")` here gains one sentence on seeding an
+exploration, pointing to it.
