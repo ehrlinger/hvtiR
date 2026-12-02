@@ -66,8 +66,9 @@ one study cannot read a patient set saved by another.
   subfolder.
 - Decide which ST keeps the existing study. Normally that is the one
   `_study.yml` names.
-- Read `.checkpoint/log.yml` and note any checkpoint recorded for the other ST.
-  It is dealt with in step 8.
+- Read `.checkpoint/log.yml` and note any checkpoint that belongs to the other
+  ST. Every entry is filed under the folder's one ID, so judge by its kind, date
+  and note. Each one is dealt with in step 8.
 
 ## 2. Write the move script, dry run first
 
@@ -204,18 +205,27 @@ the outbox entry, marked `state: withdrawn` with the reason, so neither
 entry's local tag and takes its snapshot commit off the history, replaying any
 later checkpoints onto the commit before it. The reason is stored and leaves the
 folder with the outbox, so keep patient information out of it.
-`study_checkpoint_withdraw()` is on hvtiRutilities `main` and not yet in a
-tagged release.
+At the time of writing, `study_checkpoint_withdraw()` is on hvtiRutilities
+`main` and not yet in a tagged release.
 
 Study Tracker delivery does not wait for a remote. If the misfiled entry's
 Study Tracker delivery already reads `delivered`, the function stops, and the
 last part of the next section applies.
 
-**Record the checkpoint again in the right study.** Run `study_checkpoint()`
-from the new subfolder, with `occurred_at` set to the date the event happened.
+**Record the checkpoint again in the right study**, from the new subfolder,
+with the same kind and the date the event happened:
+
+```r
+hvtiRutilities::study_checkpoint(
+  "<kind>",
+  occurred_at = as.Date("<YYYY-MM-DD>"),
+  note = "Recorded again after the split; files as copied at the split"
+)
+```
+
 Say in the `note` that the snapshot holds the files as copied at the split, not
-as they were on that date; the new study's history starts at the split, so there
-is no earlier state to snapshot.
+as they were on that date. The new study's history starts at the split, so
+there is no earlier state to snapshot.
 
 **In the kept study, mention the split in the next checkpoint's `note`.** Each
 snapshot holds the whole study as it was, and the last one held the whole old
@@ -236,8 +246,9 @@ snapshot, showing every moved-out file as deleted, is pushed to a history that
 cannot be rewritten.
 
 **The new study gets a repository of its own, and its history starts at the
-split.** The repository comes from the institution's tooling, as it does for
-any new study, named for the new ST. The pushed history of the old folder
+split.** `setup()` does not create one. The new study's checkpoints stay local
+until the institution's tooling connects it to a repository named for the new
+ST. The pushed history of the old folder
 stays with the kept study, and none of it can be carried across.
 
 **A misfiled checkpoint that has not been delivered can still be withdrawn.**
@@ -258,9 +269,9 @@ tooling, John Ehrlinger, so the misfiled checkpoint is on record.
 
 ## Common problems
 
-**`setup()` fails with `unused argument (workspace_prefs = FALSE)`.** The fresh
-R it launches loaded an hvtiR old enough not to have the check described in
-step 4. Update the user library's copy with `pak::pak("ehrlinger/hvtiR")` from
+**`setup()` fails with `unused argument (workspace_prefs = FALSE)`.** Your
+session's hvtiR is too old to have the check described in step 4, and the fresh
+R it launched loaded an older one still. Update the user or site library's copy with `pak::pak("ehrlinger/hvtiR")` from
 a session outside any project, restart R and run `setup()` again.
 
 **`textshaping` does not compile on lri.** Version 1.1.0 does not build against
