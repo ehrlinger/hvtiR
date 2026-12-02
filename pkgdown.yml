@@ -3,9 +3,10 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   hvtiR: hvtiR.html
+  split-study: split-study.html
   start-here: start-here.html
   study-environment: study-environment.html
-last_built: 2026-12-01T22:06Z
+last_built: 2026-12-02T15:17Z
 urls:
   reference: https://ehrlinger.github.io/hvtiR/reference
   article: https://ehrlinger.github.io/hvtiR/articles
