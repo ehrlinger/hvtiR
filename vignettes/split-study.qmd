@@ -84,7 +84,10 @@ when:
 Then the script:
 
 - **moves** the files setup and renv manage (the list above), the kept ST's jobs,
-  their run files, the `_archive/` upgrade backups and the kept ST's result sets;
+  their run files, the `_archive/` upgrade backups and the kept ST's result sets
+  into `<kept>/`;
+- **moves** the new ST's jobs into `<new>/`, leaving their run files and results
+  behind (they are rerun there, see the rules above);
 - **copies** the data each subfolder reads, including the study's main dataset
   (the one registered under `built:`), not only the named ones;
 - **copies** `.gitignore`.
@@ -134,12 +137,15 @@ new study does not have their provenance hooks yet. Install them, and keep the
 hvtiRtemplates::install_provenance_hooks("<parent>/<new>")
 ```
 
-Register the data. The study's main dataset is required even when every job
+Register the data. Pass `root`, or the calls act on whichever study the
+session is in (or stop outside one). The study's main dataset is required even when every job
 reads a named one:
 
 ```r
-hvtiRutilities::register_data("built.sas7bdat")
-hvtiRutilities::register_data("<file>", dataset = "<name>", role = "named")
+new <- "<parent>/<new>"
+hvtiRutilities::register_data("built.sas7bdat", root = new)
+hvtiRutilities::register_data("<file>", dataset = "<name>", role = "named",
+                              root = new)
 ```
 
 If `run_job()` then refuses because a package is installed but not locked (a
@@ -195,7 +201,8 @@ it:
 ```r
 hvtiRutilities::study_checkpoint_withdraw(
   "<checkpoint_id>",
-  reason = "recorded in ST<kept-id>, belongs to ST<new-id>"
+  reason = "recorded in ST<kept-id>, belongs to ST<new-id>",
+  root = "<parent>/<kept>"
 )
 ```
 
@@ -212,14 +219,15 @@ Study Tracker delivery does not wait for a remote. If the misfiled entry's
 Study Tracker delivery already reads `delivered`, the function stops, and the
 last part of the next section applies.
 
-**Record the checkpoint again in the right study**, from the new subfolder,
-with the same kind and the date the event happened:
+**Record the checkpoint again in the right study**, the new one, with the same
+kind and the date the event happened:
 
 ```r
 hvtiRutilities::study_checkpoint(
   "<kind>",
   occurred_at = as.Date("<YYYY-MM-DD>"),
-  note = "Recorded again after the split; files as copied at the split"
+  note = "Recorded again after the split; files as copied at the split",
+  root = "<parent>/<new>"
 )
 ```
 
