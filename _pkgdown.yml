@@ -45,6 +45,8 @@ navbar:
         href: articles/start-here.html
       - text: A study's package environment
         href: articles/study-environment.html
+      - text: Splitting a study folder
+        href: articles/split-study.html
       - text: Install, update and check the family
         href: articles/hvtiR.html
     my_linkedin:
@@ -81,4 +83,5 @@ articles:
   contents:
   - start-here
   - study-environment
+  - split-study
   - hvtiR
