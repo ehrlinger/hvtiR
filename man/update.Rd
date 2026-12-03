@@ -4,7 +4,11 @@
 \alias{update}
 \title{Update out-of-date hvtiR members}
 \usage{
-update(force = .Platform$OS.type != "windows", stale_installer = FALSE)
+update(
+  force = .Platform$OS.type != "windows",
+  stale_installer = FALSE,
+  personal = FALSE
+)
 }
 \arguments{
 \item{force}{Bypass the loaded-namespace guard. \code{TRUE} by default except
@@ -15,6 +19,10 @@ See \code{\link[=install]{install()}}.}
 GitHub, or newer on disk than the copy this session runs. \code{FALSE} by
 default, so an old installer stops rather than resolving members against
 its own release's registry.}
+
+\item{personal}{Update this session's library even when it is not a
+study's, such as your personal library. \code{FALSE} by default. See
+\code{\link[=install]{install()}}.}
 }
 \value{
 The character vector of \code{"owner/repo"} specs passed to pak,
@@ -24,7 +32,8 @@ installation, the empty vector has a \code{blocked} attribute with their names.
 \description{
 Installs only the members whose status is \code{"missing"} or \code{"stale"}, into
 the study's library: outside a study project or another renv project it
-stops before installing anything, as \code{\link[=install]{install()}} does. When
+stops before installing anything, as \code{\link[=install]{install()}} does, unless
+you pass \code{personal = TRUE}. When
 everything is current, reports that and installs nothing. Members whose
 version or commit could not be checked against GitHub are reported as
 unchecked rather than silently treated as current.

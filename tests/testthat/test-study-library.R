@@ -167,3 +167,14 @@ test_that("install() refuses a personal = value that is not TRUE or FALSE", {
   expect_error(install(personal = "yes"), "personal")
   expect_error(install(personal = NA), "personal")
 })
+
+test_that("update(personal = TRUE) gets past the guard outside a study", {
+  local_mocked_bindings(
+    session_library = function() "/home/u/R",
+    enclosing_study = function() NULL,
+    status = function(...) stop("status() ran")
+  )
+  withr::local_envvar(RENV_PROJECT = "")
+  expect_error(update(personal = TRUE), "status\\(\\) ran")
+  expect_error(update(personal = "yes"), "personal")
+})
