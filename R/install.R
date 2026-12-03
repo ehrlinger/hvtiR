@@ -439,10 +439,19 @@ warn_shared_cache <- function() {
 #' hvtiR::install()
 #' ```
 #'
+#' To install into your personal library on purpose, on a machine with no
+#' study, pass `personal = TRUE`. It installs the same thing: every member
+#' from GitHub `main`. Never use it for study work: a study's lockfile does
+#' not see your personal library, so its next snapshot cannot record what
+#' the analysis ran on.
+#'
 #' Members are installed from GitHub rather than CRAN because GitHub is where
 #' family releases land first. CRAN is a downstream republication for members
 #' that are published there.
 #'
+#' @param personal Install into this session's library even when it is not a
+#'   study's, such as your personal library. `FALSE` by default, so an
+#'   install outside a study project stops instead.
 #' @param force Bypass the loaded-namespace guard. A package whose namespace
 #'   is loaded cannot be safely overwritten; on Windows the write fails and
 #'   leaves a broken library. Unsafe: restart R instead.
@@ -453,8 +462,20 @@ warn_shared_cache <- function() {
 #' \dontrun{
 #' install()
 #' }
-install <- function(force = FALSE) {
-  require_study_library("install")
+install <- function(force = FALSE, personal = FALSE) {
+  if (!isTRUE(personal) && !isFALSE(personal)) {
+    cli::cli_abort("{.arg personal} must be {.code TRUE} or {.code FALSE}.")
+  }
+  if (personal) {
+    cli::cli_alert_info(
+      "Installing into {.file {session_library()}}, by {.code personal = TRUE}."
+    )
+    cli::cli_alert_info(
+      "Not for study work: open the study's project and install there."
+    )
+  } else {
+    require_study_library("install")
+  }
   install_members(members()$package, force = force)
 }
 

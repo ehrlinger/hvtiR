@@ -146,3 +146,24 @@ test_that("pak installs into the library the guard checked, not pkg.library", {
   pak_install("ehrlinger/hvtiRutilities")
   expect_identical(seen, "/studies/x/renv/library")
 })
+
+test_that("install(personal = TRUE) installs into the personal library", {
+  # A maintainer's own machine has no study; the override is explicit.
+  seen <- NULL
+  local_mocked_bindings(
+    session_library = function() "/home/u/R",
+    enclosing_study = function() NULL,
+    install_members = function(packages, ...) {
+      seen <<- packages
+      invisible(packages)
+    }
+  )
+  withr::local_envvar(RENV_PROJECT = "")
+  expect_message(install(personal = TRUE), "personal = TRUE")
+  expect_identical(seen, members()$package)
+})
+
+test_that("install() refuses a personal = value that is not TRUE or FALSE", {
+  expect_error(install(personal = "yes"), "personal")
+  expect_error(install(personal = NA), "personal")
+})
