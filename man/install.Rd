@@ -4,12 +4,16 @@
 \alias{install}
 \title{Install every hvtiR member}
 \usage{
-install(force = FALSE)
+install(force = FALSE, personal = FALSE)
 }
 \arguments{
 \item{force}{Bypass the loaded-namespace guard. A package whose namespace
 is loaded cannot be safely overwritten; on Windows the write fails and
 leaves a broken library. Unsafe: restart R instead.}
+
+\item{personal}{Install into this session's library even when it is not a
+study's, such as your personal library. \code{FALSE} by default, so an
+install outside a study project stops instead.}
 }
 \value{
 The character vector of \code{"owner/repo"} specs passed to pak,
@@ -42,6 +46,12 @@ renv::load(dir)
 renv::install(c("pak", "ehrlinger/hvtiR"))
 hvtiR::install()
 }\if{html}{\out{</div>}}
+
+To install into your personal library on purpose, on a machine with no
+study, pass \code{personal = TRUE}. It installs the same thing: every member
+from GitHub \code{main}. Never use it for study work: a study's lockfile does
+not see your personal library, so its next snapshot cannot record what
+the analysis ran on.
 
 Members are installed from GitHub rather than CRAN because GitHub is where
 family releases land first. CRAN is a downstream republication for members

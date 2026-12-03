@@ -439,10 +439,19 @@ warn_shared_cache <- function() {
 #' hvtiR::install()
 #' ```
 #'
+#' To install into your personal library on purpose, on a machine with no
+#' study, pass `personal = TRUE`. It installs the same thing: every member
+#' from GitHub `main`. Never use it for study work: a study's lockfile does
+#' not see your personal library, so its next snapshot cannot record what
+#' the analysis ran on.
+#'
 #' Members are installed from GitHub rather than CRAN because GitHub is where
 #' family releases land first. CRAN is a downstream republication for members
 #' that are published there.
 #'
+#' @param personal Install into this session's library even when it is not a
+#'   study's, such as your personal library. `FALSE` by default, so an
+#'   install outside a study project stops instead.
 #' @param force Bypass the loaded-namespace guard. A package whose namespace
 #'   is loaded cannot be safely overwritten; on Windows the write fails and
 #'   leaves a broken library. Unsafe: restart R instead.
@@ -453,8 +462,8 @@ warn_shared_cache <- function() {
 #' \dontrun{
 #' install()
 #' }
-install <- function(force = FALSE) {
-  require_study_library("install")
+install <- function(force = FALSE, personal = FALSE) {
+  require_target_library("install", personal)
   install_members(members()$package, force = force)
 }
 
@@ -546,6 +555,32 @@ require_study_library <- function(command,
   ))
 }
 
+#' Stop unless this session installs into a study, or `personal` says not to
+#'
+#' `personal = TRUE` is the deliberate way past [require_study_library()],
+#' for package development that needs the newest members locally. It says
+#' which library it installs into, so the choice is never silent.
+#' @param command The calling function's name, without parentheses.
+#' @param personal `TRUE` or `FALSE`, as the caller received it.
+#' @return `NULL`, invisibly.
+#' @noRd
+require_target_library <- function(command, personal) {
+  if (!isTRUE(personal) && !isFALSE(personal)) {
+    cli::cli_abort("{.arg personal} must be {.code TRUE} or {.code FALSE}.")
+  }
+  if (!personal) {
+    require_study_library(command)
+    return(invisible(NULL))
+  }
+  cli::cli_alert_info(
+    "Installing into {.file {session_library()}}, by {.code personal = TRUE}."
+  )
+  cli::cli_alert_info(
+    "Not for study work: open the study's project and install there."
+  )
+  invisible(NULL)
+}
+
 #' The status() and doctor() lines for a session outside a study project
 #' @return Character vector of formatted lines.
 #' @noRd
@@ -563,7 +598,8 @@ not_in_project_lines <- function() {
 #'
 #' Installs only the members whose status is `"missing"` or `"stale"`, into
 #' the study's library: outside a study project or another renv project it
-#' stops before installing anything, as [hvtiR::install()] does. When
+#' stops before installing anything, as [hvtiR::install()] does, unless
+#' you pass `personal = TRUE`. When
 #' everything is current, reports that and installs nothing. Members whose
 #' version or commit could not be checked against GitHub are reported as
 #' unchecked rather than silently treated as current.
@@ -599,6 +635,9 @@ not_in_project_lines <- function() {
 #'   GitHub, or newer on disk than the copy this session runs. `FALSE` by
 #'   default, so an old installer stops rather than resolving members against
 #'   its own release's registry.
+#' @param personal Update this session's library even when it is not a
+#'   study's, such as your personal library. `FALSE` by default. See
+#'   [hvtiR::install()].
 #' @return The character vector of `"owner/repo"` specs passed to pak,
 #'   invisibly. Empty if nothing needed updating. If loaded members prevent
 #'   installation, the empty vector has a `blocked` attribute with their names.
@@ -608,8 +647,8 @@ not_in_project_lines <- function() {
 #' update()
 #' }
 update <- function(force = .Platform$OS.type != "windows",
-                   stale_installer = FALSE) {
-  require_study_library("update")
+                   stale_installer = FALSE, personal = FALSE) {
+  require_target_library("update", personal)
   st <- status(remote = TRUE)
 
   self <- attr(st, "self", exact = TRUE)
