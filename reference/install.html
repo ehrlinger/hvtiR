@@ -60,7 +60,7 @@ use <code><a href="update.html">update()</a></code> to install only what is miss
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">install</span><span class="op">(</span>force <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">install</span><span class="op">(</span>force <span class="op">=</span> <span class="cn">FALSE</span>, personal <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -71,6 +71,12 @@ use <code><a href="update.html">update()</a></code> to install only what is miss
 <dd><p>Bypass the loaded-namespace guard. A package whose namespace
 is loaded cannot be safely overwritten; on Windows the write fails and
 leaves a broken library. Unsafe: restart R instead.</p></dd>
+
+
+<dt id="arg-personal">personal<a class="anchor" aria-label="anchor" href="#arg-personal"></a></dt>
+<dd><p>Install into this session's library even when it is not a
+study's, such as your personal library. <code>FALSE</code> by default, so an
+install outside a study project stops instead.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -98,6 +104,11 @@ and <code><a href="https://rstudio.github.io/renv/reference/load.html" class="ex
 <span><span class="fu">renv</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/renv/reference/load.html" class="external-link">load</a></span><span class="op">(</span><span class="va">dir</span><span class="op">)</span></span>
 <span><span class="fu">renv</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/renv/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pak"</span>, <span class="st">"ehrlinger/hvtiR"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">hvtiR</span><span class="fu">::</span><span class="fu"><a href="../reference/install.html">install</a></span><span class="op">(</span><span class="op">)</span></span></code></pre><p></p></div>
+<p>To install into your personal library on purpose, on a machine with no
+study, pass <code>personal = TRUE</code>. It installs the same thing: every member
+from GitHub <code>main</code>. Never use it for study work: a study's lockfile does
+not see your personal library, so its next snapshot cannot record what
+the analysis ran on.</p>
 <p>Members are installed from GitHub rather than CRAN because GitHub is where
 family releases land first. CRAN is a downstream republication for members
 that are published there.</p>

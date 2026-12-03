@@ -4,14 +4,19 @@ Installs only the members whose status is `"missing"` or `"stale"`, into
 the study's library: outside a study project or another renv project it
 stops before installing anything, as
 [`install()`](https://ehrlinger.github.io/hvtiR/reference/install.md)
-does. When everything is current, reports that and installs nothing.
-Members whose version or commit could not be checked against GitHub are
-reported as unchecked rather than silently treated as current.
+does, unless you pass `personal = TRUE`. When everything is current,
+reports that and installs nothing. Members whose version or commit could
+not be checked against GitHub are reported as unchecked rather than
+silently treated as current.
 
 ## Usage
 
 ``` r
-update(force = .Platform$OS.type != "windows", stale_installer = FALSE)
+update(
+  force = .Platform$OS.type != "windows",
+  stale_installer = FALSE,
+  personal = FALSE
+)
 ```
 
 ## Arguments
@@ -29,6 +34,12 @@ update(force = .Platform$OS.type != "windows", stale_installer = FALSE)
   disk than the copy this session runs. `FALSE` by default, so an old
   installer stops rather than resolving members against its own
   release's registry.
+
+- personal:
+
+  Update this session's library even when it is not a study's, such as
+  your personal library. `FALSE` by default. See
+  [`install()`](https://ehrlinger.github.io/hvtiR/reference/install.md).
 
 ## Value
 
