@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">hvtiR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.12</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.13</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,18 @@
       <small>Source: <a href="https://github.com/ehrlinger/hvtiR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.3.13" id="hvtir-1313">hvtiR 1.3.13<a class="anchor" aria-label="anchor" href="#hvtir-1313"></a></h2>
+<ul><li><p>Family floors refreshed from <code>main</code>: <code>hvtiRtemplates</code> Suggests <code>ggBoostedTrees</code> (&gt;= 0.10.2) to (&gt;= 0.10.3). <code>family-floors.csv</code> ships in the package and records the version floors members declare on one another.</p></li>
+<li><p><code><a href="../reference/setup.html">setup()</a></code> run from inside a project no longer relaunches itself in a fresh R whose <code>hvtiR</code>, read from the user library, is older than the session’s. It stops instead, naming both versions and how to update the user library’s copy. The older <code><a href="../reference/setup.html">setup()</a></code> could reject an argument the newer one passes, which failed with an opaque <code>unused argument (workspace_prefs = FALSE)</code> from <code>hvtiRutilities::study_setup()</code>.</p></li>
+<li><p><code><a href="../reference/setup.html">setup()</a></code> on Linux warns before installing when no repository serves Linux binaries (no <code>__linux__/&lt;distro&gt;/</code> URL), since every package then compiles from source: arrow took 28 minutes on a server, and a package whose system libraries are missing fails. It names where the binary URL belongs.</p></li>
+<li><p>When <code><a href="../reference/setup.html">setup()</a></code> stops because installing unmet requirements failed, the message now says why the install stopped and where the full output was saved, instead of only that some are “still unmet”.</p></li>
+<li><p><code><a href="../reference/setup.html">setup()</a></code> hands a study with no lockfile yet the session’s repositories. Its child R sessions start with <code>--vanilla</code> and never read the site profile, where a server names its Package Manager, so they fell back to R’s default CRAN and the first snapshot recorded <code>https://cloud.r-project.org</code>. Every later install then compiled from source; on lri, <code>textshaping</code> cannot compile against RHEL 8’s harfbuzz, which left out <code>ragg</code> and <code>flextable</code>.</p></li>
+<li><p>A study whose lockfile already records R’s default CRAN (<code>https://cloud.r-project.org</code>, or <code>@CRAN@</code>) moves to the session’s repository of the same name when that is a <code>__linux__/&lt;distro&gt;/latest</code> one, and <code><a href="../reference/setup.html">setup()</a></code> records it in <code>renv.lock</code>. A dated snapshot, or any other mirror, is left alone.</p></li>
+<li><p>New article, “Splitting a study folder”: how to split a folder that holds two Study Tracker projects into one study per project, before and after the study has a checkpoint remote, including what <code>study_checkpoint_withdraw()</code> can and cannot correct.</p></li>
+<li><p><code><a href="../reference/install.html">install()</a></code> and <code><a href="../reference/update.html">update()</a></code> gain <code>personal = TRUE</code>, which installs members from GitHub <code>main</code> into the session’s own library outside a study project, for package development that needs the newest versions locally. They say where they are installing and that it is not for study work; the default still stops outside a study.</p></li>
+<li><p>Catalog refreshed from <code>main</code> after <code>hvtiRtemplates</code> 1.7.0: <code>hvtiRtemplates</code> 1.7.0, <code>TemporalHazard</code> 1.3.2, <code>hvtiPlotR</code> 2.8.26, <code>hvtiRpropensity</code> 0.2.7 and <code>hvtiRutilities</code> 1.5.31. <code>hvtiRtemplates</code> 1.7.0 raises its Suggests floors to <code>TemporalHazard</code> (&gt;= 1.3.2), <code>hvtiPlotR</code> (&gt;= 2.8.26) and <code>hvtiRpropensity</code> (&gt;= 0.2.7); every floor in <code>family-floors.csv</code> is met on <code>main</code>.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.3.12" id="hvtir-1312">hvtiR 1.3.12<a class="anchor" aria-label="anchor" href="#hvtir-1312"></a></h2>
 <ul><li><p><code><a href="../reference/update.html">update()</a></code> stops before updating any member when hvtiR itself is behind GitHub, and names <code>pak::pak("ehrlinger/hvtiR")</code>. An old installer resolves members against its own release’s registry and dependency edges. Pass <code>stale_installer = TRUE</code> to update with it anyway (<a href="https://github.com/ehrlinger/hvtiR/issues/98" class="external-link">#98</a>). It also stops when hvtiR was updated on disk but the session, not yet restarted, still runs the older copy.</p></li>

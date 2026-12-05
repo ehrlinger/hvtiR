@@ -1,5 +1,71 @@
 # Changelog
 
+## hvtiR 1.3.13
+
+- Family floors refreshed from `main`: `hvtiRtemplates` Suggests
+  `ggBoostedTrees` (\>= 0.10.2) to (\>= 0.10.3). `family-floors.csv`
+  ships in the package and records the version floors members declare on
+  one another.
+
+- [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) run
+  from inside a project no longer relaunches itself in a fresh R whose
+  `hvtiR`, read from the user library, is older than the session’s. It
+  stops instead, naming both versions and how to update the user
+  library’s copy. The older
+  [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md)
+  could reject an argument the newer one passes, which failed with an
+  opaque `unused argument (workspace_prefs = FALSE)` from
+  `hvtiRutilities::study_setup()`.
+
+- [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) on
+  Linux warns before installing when no repository serves Linux binaries
+  (no `__linux__/<distro>/` URL), since every package then compiles from
+  source: arrow took 28 minutes on a server, and a package whose system
+  libraries are missing fails. It names where the binary URL belongs.
+
+- When [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md)
+  stops because installing unmet requirements failed, the message now
+  says why the install stopped and where the full output was saved,
+  instead of only that some are “still unmet”.
+
+- [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md)
+  hands a study with no lockfile yet the session’s repositories. Its
+  child R sessions start with `--vanilla` and never read the site
+  profile, where a server names its Package Manager, so they fell back
+  to R’s default CRAN and the first snapshot recorded
+  `https://cloud.r-project.org`. Every later install then compiled from
+  source; on lri, `textshaping` cannot compile against RHEL 8’s
+  harfbuzz, which left out `ragg` and `flextable`.
+
+- A study whose lockfile already records R’s default CRAN
+  (`https://cloud.r-project.org`, or `@CRAN@`) moves to the session’s
+  repository of the same name when that is a `__linux__/<distro>/latest`
+  one, and
+  [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md)
+  records it in `renv.lock`. A dated snapshot, or any other mirror, is
+  left alone.
+
+- New article, “Splitting a study folder”: how to split a folder that
+  holds two Study Tracker projects into one study per project, before
+  and after the study has a checkpoint remote, including what
+  `study_checkpoint_withdraw()` can and cannot correct.
+
+- [`install()`](https://ehrlinger.github.io/hvtiR/reference/install.md)
+  and
+  [`update()`](https://ehrlinger.github.io/hvtiR/reference/update.md)
+  gain `personal = TRUE`, which installs members from GitHub `main` into
+  the session’s own library outside a study project, for package
+  development that needs the newest versions locally. They say where
+  they are installing and that it is not for study work; the default
+  still stops outside a study.
+
+- Catalog refreshed from `main` after `hvtiRtemplates` 1.7.0:
+  `hvtiRtemplates` 1.7.0, `TemporalHazard` 1.3.2, `hvtiPlotR` 2.8.26,
+  `hvtiRpropensity` 0.2.7 and `hvtiRutilities` 1.5.31. `hvtiRtemplates`
+  1.7.0 raises its Suggests floors to `TemporalHazard` (\>= 1.3.2),
+  `hvtiPlotR` (\>= 2.8.26) and `hvtiRpropensity` (\>= 0.2.7); every
+  floor in `family-floors.csv` is met on `main`.
+
 ## hvtiR 1.3.12
 
 - [`update()`](https://ehrlinger.github.io/hvtiR/reference/update.md)
