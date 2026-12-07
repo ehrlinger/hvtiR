@@ -1,7 +1,7 @@
 # `"built"` as a second name for the `"study"` dataset
 
 **Written** 2026-10-07.
-**Status** Design, approved. Not implemented.
+**Status** Design, approved. Implemented. Templates say `DATASET <- "built"` since hvtiRtemplates 1.3.0, which requires hvtiRutilities 1.5.1, where `"built"` became a second name for the study dataset. *Status updated 2026-12-07.*
 **Repos** `hvtiRutilities` (the name), then `hvtiRtemplates` (the templates).
 Recorded in `hvtiR`; see [the overview](2026-10-07-team-review-overview.md).
 **Order** Third of five.

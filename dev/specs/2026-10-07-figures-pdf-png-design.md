@@ -1,7 +1,7 @@
 # Every template figure saved as PDF and PNG
 
 **Written** 2026-10-07.
-**Status** Design, approved. Not implemented.
+**Status** Design, approved. Implemented in hvtiRtemplates 1.3.0 (`SAVE_FIGURES`, `FIGURES`); since 1.7.0 the TIFF copy is opt-in under `options(hvtiRtemplates.figure_tiff = TRUE)`. *Status updated 2026-12-07.*
 **Repo** `hvtiRtemplates`. Calls `ggplot2::ggsave()` directly, with
 `hvtiPlotR::save_manuscript()`'s defaults (amended while planning; see section 3a).
 Recorded in `hvtiR`; see [the overview](2026-10-07-team-review-overview.md).

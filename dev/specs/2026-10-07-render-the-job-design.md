@@ -1,7 +1,7 @@
 # Interactive runs say "render the job"
 
 **Written** 2026-10-07.
-**Status** Design, approved. Not implemented.
+**Status** Design, approved. Implemented in hvtiRtemplates 1.3.0 (`hvtiRtemplates_not_rendered`). *Status updated 2026-12-07.*
 **Repo** `hvtiRtemplates`. Recorded in `hvtiR` with four sibling designs from the
 same review, the 2026-10-07 biostatistics team training; see
 [the overview](2026-10-07-team-review-overview.md).
