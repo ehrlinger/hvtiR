@@ -1,6 +1,6 @@
 # Robust setup() Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **To implement this plan:** work through it task by task, in order. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `hvtiR::setup()` heals install failures it can fix safely, leaves out
 optional packages it cannot fix, records them, and still finishes with a
