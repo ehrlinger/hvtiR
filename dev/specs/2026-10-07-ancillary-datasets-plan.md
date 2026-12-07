@@ -1,6 +1,6 @@
 # Ancillary, subset and combined datasets: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **To implement this plan:** work through it task by task, in order. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A study records each dataset's kind and key at registration; a job can join one ancillary dataset (echoes, labs) to its cohort, one row per record or one per patient; and out-of-date combined datasets and analysis sets run with a note that gives the commands to update them, except a stale analysis set in a final render, which stops.
 

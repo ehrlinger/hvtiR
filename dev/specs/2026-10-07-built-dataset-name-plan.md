@@ -1,6 +1,6 @@
 # `"built"` as a second name for the `"study"` dataset: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **To implement this plan:** work through it task by task, in order. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `"built"` and `"study"` name the same default dataset everywhere a dataset is named, and the job templates say `DATASET <- "built"`.
 

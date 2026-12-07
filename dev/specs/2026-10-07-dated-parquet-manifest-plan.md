@@ -1,6 +1,6 @@
 # Dated parquet and `update_manifest()`: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **To implement this plan:** work through it task by task, in order. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Registering a study dataset, in any supported format including `.parquet`, converts it once to a dated parquet that R jobs read; `update_manifest()` with no arguments registers a rebuilt file as a new dated version and keeps the old one; a rebuilt but unregistered file no longer stops a job.
 
