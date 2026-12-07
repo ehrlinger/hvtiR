@@ -1,7 +1,10 @@
 # Team review, 2026-10-07: six changes across the family
 
 **Written** 2026-10-07.
-**Status** Six designs, approved, each with an implementation plan. None implemented.
+**Status** Six designs, approved, each with an implementation plan. hvtiRtemplates' part of all six is
+implemented, checked against its `NEWS.md` and code on 2026-12-07; the hvtiRutilities parts it relies on
+are in place, and hvtiRdatabuild's parts (design 2 Task 9, design 6 section 5) were not checked then; design 6's section 7 (a `bd` step for combined
+datasets) was deferred while planning and has no design yet. Each design's status line names the release.
 **Repo** `hvtiR` holds the records because the changes span `hvtiRutilities` and
 `hvtiRtemplates`, and design 6 also `hvtiRdatabuild`. Each is implemented in the
 repository it names.

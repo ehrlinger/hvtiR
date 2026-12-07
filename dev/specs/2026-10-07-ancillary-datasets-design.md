@@ -1,7 +1,7 @@
 # Ancillary, subset and combined datasets
 
 **Written** 2026-10-07.
-**Status** Design, approved. Not implemented.
+**Status** Design, approved. Implemented in hvtiRtemplates (hvtiRdatabuild's part not checked), except section 7, deferred while planning (amendment 4). hvtiRtemplates' join (`JOIN`, `JOIN_VARS`, `REDUCE`, `JOIN_KEY`) shipped in 1.3.0. *Status updated 2026-12-07.*
 **Repos** `hvtiRutilities` (registration and status), `hvtiRtemplates` (the job
 data step and the `bd` build), `hvtiRdatabuild` (stale analysis sets). Recorded in
 `hvtiR`; see [the overview](2026-10-07-team-review-overview.md).

@@ -1,7 +1,7 @@
 # Job names: template first, periods between fields
 
 **Written** 2026-10-07.
-**Status** Design, approved. Not implemented.
+**Status** Design, approved. Implemented in hvtiRtemplates 1.3.0: `add_job()` writes `<prefix>[.<qualifier>].<subject>.<type>.qmd`. *Status updated 2026-12-07.*
 **Repos** `hvtiRtemplates` (`add_job()`, the templates, the catalog display) and
 `hvtiRutilities` (`job_census()`). Recorded in `hvtiR`; see
 [the overview](2026-10-07-team-review-overview.md).

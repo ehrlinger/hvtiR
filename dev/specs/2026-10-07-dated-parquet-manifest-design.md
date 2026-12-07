@@ -1,7 +1,7 @@
 # Registering converts to a dated parquet, and `update_manifest()` runs with no arguments
 
 **Written** 2026-10-07.
-**Status** Design, approved. Not implemented.
+**Status** Design, approved. Implemented in hvtiRtemplates (hvtiRdatabuild's part not checked). hvtiRtemplates' part (Task 10, the data table's note that a newer build is waiting) shipped in 1.3.1; the top box names `update_manifest()` since 1.6.1, using hvtiRutilities' `source_changed()`. *Status updated 2026-12-07.*
 **Repo** `hvtiRutilities`. Templates in `hvtiRtemplates` pick up the report note
 (section 6). Recorded in `hvtiR`; see
 [the overview](2026-10-07-team-review-overview.md).
