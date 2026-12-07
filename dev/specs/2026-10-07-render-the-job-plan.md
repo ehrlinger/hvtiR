@@ -1,6 +1,6 @@
 # Interactive runs say "render the job": implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **To implement this plan:** work through it task by task, in order. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** When a job template is run chunk by chunk in the console, its final provenance chunk stops with a message that says to render the job, instead of advising `add_job()`.
 
@@ -242,7 +242,7 @@ Expected: no output. The `docs-current` CI job runs the same check.
 
 - [ ] **Step 5: See it work in a real console run**
 
-In RStudio, open any scaffolded job in a test study and use **Run All**. Expected: every chunk runs, and the last stops with the "render the job" message. Then click **Render**: the report and its `.provenance.json` are written as before.
+Open any scaffolded job in a test study in an editor that runs Quarto chunks and run every chunk in order (**Run All** in RStudio). Expected: every chunk runs, and the last stops with the "render the job" message. Then render the job (**Render** in RStudio): the report and its `.provenance.json` are written as before.
 
 - [ ] **Step 6: Push and open the pull request**
 

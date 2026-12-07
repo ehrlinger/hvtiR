@@ -1,6 +1,6 @@
 # Job names: template first, periods between fields: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **To implement this plan:** work through it task by task, in order. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `add_job()` names a job `<prefix>[.<qualifier>].<subject>.<type>.qmd` (runner `<prefix>[.<qualifier>].<subject>.<type>.runner.R`); every template, `open_job()` and `job_census()` read both that form and the old `<subject>-<type>-<prefix>[-<qualifier>].qmd`; and `template_list()` shows qualified templates as `dp.trends`.
 

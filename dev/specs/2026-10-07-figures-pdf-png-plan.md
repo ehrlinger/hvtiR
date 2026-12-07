@@ -1,6 +1,6 @@
 # Every template figure saved as PDF and PNG: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **To implement this plan:** work through it task by task, in order. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Every figure a job template draws is saved into the job's `graphs/<subject>-<type>/` folder as a PNG for Word and a PDF for the publisher, by default, with a study choice to turn saving off and another to keep only some figures.
 
