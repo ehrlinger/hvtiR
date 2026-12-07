@@ -1,6 +1,6 @@
 # Project-aware `setup()` Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **To implement this plan:** work through it task by task, in order. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** When `hvtiR::setup()` is run with no `root`, no `_study.yml` above the
 working directory and the working directory is an RStudio project root, it
