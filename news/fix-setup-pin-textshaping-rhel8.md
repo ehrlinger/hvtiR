@@ -5,3 +5,5 @@
   so the install failed until the pair was pinned by hand. Only the missing
   one of the pair is installed, so a package already in the library, which
   the lockfile may pin, never moves.
+  Under `setup(upgrade = FALSE)` a package the lockfile records, or one
+  healing left out, is never pinned.

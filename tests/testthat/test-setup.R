@@ -3376,3 +3376,38 @@ test_that("pin_textshaping pins only textshaping beside an installed ragg", {
   expect_true(suppressMessages(pin_textshaping(lib)))
   expect_identical(calls, list("textshaping@0.4.1"))
 })
+
+test_that("pin_textshaping never pins a locked package, present or not", {
+  lib <- withr::local_tempdir()
+  calls <- list()
+  local_mocked_bindings(
+    harfbuzz_version = function() package_version("1.7.5"),
+    pak_install_lib = function(specs, lib, repos = NULL) {
+      calls[[length(calls) + 1L]] <<- specs
+      invisible(NULL)
+    }
+  )
+  # ragg is locked but its restore failed, so its directory is absent.
+  expect_true(suppressMessages(pin_textshaping(lib, keep = "ragg")))
+  expect_identical(calls, list("textshaping@0.4.1"))
+  calls <- list()
+  expect_false(pin_textshaping(lib, keep = c("ragg", "textshaping")))
+  expect_identical(calls, list())
+})
+
+test_that("setup(upgrade = FALSE) passes locked and left-out packages to pin", {
+  root <- withr::local_tempdir()
+  log <- local_setup()
+  kept <- NULL
+  local_mocked_bindings(
+    pin_textshaping = function(lib, repos = NULL, keep = character()) {
+      kept <<- keep
+      invisible(FALSE)
+    }
+  )
+  suppressMessages(setup("A study", 7L, root = root, upgrade = FALSE))
+  expect_type(kept, "character")
+  kept <- NULL
+  suppressMessages(setup("A study", 7L, root = root))
+  expect_null(kept)
+})

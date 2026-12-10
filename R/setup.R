@@ -1054,16 +1054,22 @@ harfbuzz_version <- function() {
 #' reported and left for the installs that follow to report as they would have.
 #' @param lib The study's library.
 #' @param repos As for [pak_install_lib()].
+#' @param keep Packages not to pin: under `setup(upgrade = FALSE)`, those the
+#'   lockfile records and those healing left out, so a lock never moves and a
+#'   failed restore stays a reported failure rather than a silent substitute.
 #' @return `TRUE` when the pins were installed, invisibly.
 #' @noRd
-pin_textshaping <- function(lib, repos = NULL) {
+pin_textshaping <- function(lib, repos = NULL, keep = character()) {
   # Only the half that is missing: one already installed may be locked, and
   # setup(upgrade = FALSE) must not move it. With textshaping alone, the
   # family install would add the newest ragg, which needs a textshaping that
   # does not build here, so a missing ragg is still pinned.
   have <- dir.exists(file.path(lib, c("ragg", "textshaping")))
   if (all(have)) return(invisible(FALSE))
-  specs <- textshaping_pins[!have]
+  # A locked one stays as the lock has it, or as healing reported it left out.
+  locked <- c("ragg", "textshaping") %in% keep
+  specs <- textshaping_pins[!have & !locked]
+  if (length(specs) == 0L) return(invisible(FALSE))
   hb <- harfbuzz_version()
   if (is.null(hb) || hb >= harfbuzz_math) return(invisible(FALSE))
   cli::cli_alert_info(paste(
@@ -2120,7 +2126,11 @@ setup <- function(study, study_tracker_id = NULL, root = NULL, adopt = FALSE,
   # upgrade = FALSE never moves a pin, and installing what healing left out
   # would lock it at its newest release.
   if (!isTRUE(upgrade)) others <- setdiff(others, missing$package)
-  pin_textshaping(project_lib, repos)
+  # upgrade = FALSE never moves a pin, even one healing left out.
+  pin_textshaping(
+    project_lib, repos,
+    keep = if (!isTRUE(upgrade)) union(names(before), missing$package)
+  )
   add <- install_specs(family_wanted)
   if (length(add)) {
     tryCatch(
