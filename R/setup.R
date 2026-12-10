@@ -270,6 +270,31 @@ fresh_r_hvtir_version <- function() {
   package_version(found[[length(found)]])
 }
 
+#' Update the fresh R's hvtiR when it is older than this session's
+#'
+#' Installs into the first library that fresh R sees, the user library, through
+#' the same R and the same restored library paths the guard checks. Telling the
+#' user to run `pak::pak()` "outside any project" sent the install to the wrong
+#' library: a shell `Rscript` wrapper picked another R, and an install inside
+#' the study went to the study library.
+#' @param fresh,mine The fresh R's version and this session's.
+#' @return The fresh R's version after the update, or `NULL`.
+#' @noRd
+update_fresh_hvtir <- function(fresh, mine) {
+  cli::cli_alert_info(paste(
+    "A fresh R outside the project loads {.pkg hvtiR} {fresh}, older than",
+    "this session's {mine}. Updating it in the user library."
+  ))
+  script <- tempfile(fileext = ".R")
+  on.exit(unlink(script), add = TRUE)
+  write_script(paste0(
+    "pak::pak(", deparse1(SELF_REPO), ", lib = .libPaths()[1L], ask = FALSE)"
+  ), script)
+  run <- run_outside_project(script)
+  if (run$status != 0L) return(fresh)
+  fresh_r_hvtir_version()
+}
+
 #' Run `setup()` in a fresh R outside any project, then open the study
 #' @param child_cmd The call the fresh R runs, deparsed.
 #' @param cmd The call to offer the user if it fails, deparsed.
@@ -1652,8 +1677,9 @@ adopt_before_rerun <- function(target, adopt, cleanup = NULL) {
 #' `setup()` replaces packages this session has loaded and would install into
 #' the study library through this session. So from inside a project it runs
 #' itself again in a fresh R outside any project, and returns what that
-#' returned. It stops instead when that fresh R cannot load hvtiR or loads an
-#' older one than this session, when this
+#' returned. When that fresh R loads an older hvtiR than this session, it
+#' updates that copy first. It stops instead when that fresh R cannot load
+#' hvtiR or the update fails, when this
 #' session is already that fresh R, or on Windows when this session holds a
 #' DLL from the study's library open.
 #' @param root The study root, or `NULL`.
@@ -1707,6 +1733,11 @@ guard_session <- function(root, study, study_tracker_id,
   fresh <- if (!child && !locked) fresh_r_hvtir_version()
   mine <- utils::packageVersion("hvtiR")
   stale <- !is.null(fresh) && fresh < mine
+  if (stale) {
+    updated <- update_fresh_hvtir(fresh, mine)
+    stale <- is.null(updated) || updated < mine
+    if (!stale) fresh <- updated
+  }
   if (!is.null(fresh) && !stale) {
     adopt <- adopt_before_rerun(target, adopt, dots[["cleanup"]])
     cmd <- setup_command(
@@ -1729,11 +1760,15 @@ guard_session <- function(root, study, study_tracker_id,
         x = paste(
           "A fresh R session outside any project loads {.pkg hvtiR} {fresh}",
           "from the user or site library, older than this session's {mine},",
-          "so its {.fn setup} may not accept what this one passes it."
+          "so its {.fn setup} may not accept what this one passes it.",
+          "Updating it there failed; the output above says why."
         ),
         i = paste(
-          "Update it from a session started outside any project:",
-          "{.code pak::pak(\"ehrlinger/hvtiR\")}."
+          "Update it through the same R this check uses, from this session:",
+          "{.code f <- tempfile(fileext = \".R\");",
+          "writeLines('pak::pak(\"ehrlinger/hvtiR\",",
+          "lib = .libPaths()[1])', f);",
+          "hvtiR:::run_outside_project(f)}."
         )
       )
     } else if (!child) {
