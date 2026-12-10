@@ -3312,7 +3312,23 @@ test_that("pin_textshaping leaves new or unknown harfbuzz alone", {
   expect_false(pin_textshaping(lib))
   local_mocked_bindings(harfbuzz_version = function() package_version("1.7.5"))
   dir.create(file.path(lib, "textshaping"))
+  dir.create(file.path(lib, "ragg"))
   expect_false(pin_textshaping(lib))
+})
+
+test_that("pin_textshaping pins when ragg is missing beside textshaping", {
+  lib <- withr::local_tempdir()
+  dir.create(file.path(lib, "textshaping"))
+  calls <- list()
+  local_mocked_bindings(
+    harfbuzz_version = function() package_version("1.7.5"),
+    pak_install_lib = function(specs, lib, repos = NULL) {
+      calls[[length(calls) + 1L]] <<- specs
+      invisible(NULL)
+    }
+  )
+  expect_true(suppressMessages(pin_textshaping(lib)))
+  expect_identical(calls, list(c("ragg@1.3.3", "textshaping@0.4.1")))
 })
 
 test_that("pin_textshaping reports a failed install and carries on", {

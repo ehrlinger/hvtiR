@@ -1048,15 +1048,18 @@ harfbuzz_version <- function() {
 #' Install the pinned ragg and textshaping when the system harfbuzz is too old
 #'
 #' Runs before the family install, which then leaves them alone (pak's
-#' `upgrade = FALSE`). Does nothing when the library already has textshaping,
-#' or when harfbuzz is new enough or unknown. A failed install is reported and
-#' left for the installs that follow to report as they would have.
+#' `upgrade = FALSE`). Does nothing when the library already has both ragg and
+#' textshaping, or when harfbuzz is new enough or unknown. A failed install is
+#' reported and left for the installs that follow to report as they would have.
 #' @param lib The study's library.
 #' @param repos As for [pak_install_lib()].
 #' @return `TRUE` when the pins were installed, invisibly.
 #' @noRd
 pin_textshaping <- function(lib, repos = NULL) {
-  if (dir.exists(file.path(lib, "textshaping"))) return(invisible(FALSE))
+  # Both, not either: with textshaping alone, the family install would add
+  # the newest ragg, which needs a textshaping that does not build here.
+  have <- dir.exists(file.path(lib, c("ragg", "textshaping")))
+  if (all(have)) return(invisible(FALSE))
   hb <- harfbuzz_version()
   if (is.null(hb) || hb >= harfbuzz_math) return(invisible(FALSE))
   cli::cli_alert_info(paste(
