@@ -3421,6 +3421,13 @@ test_that("setup passes the locked packages to pin_textshaping", {
   expect_type(locked, "character")
 })
 
+fake_pkg_version <- function(lib, pkg, version) {
+  f <- file.path(lib, pkg, "DESCRIPTION")
+  d <- read.dcf(f)
+  d[, "Version"] <- version
+  write.dcf(d, f)
+}
+
 fake_pkg <- function(lib, pkg, version, ...) {
   dir.create(file.path(lib, pkg))
   write.dcf(
@@ -3486,4 +3493,77 @@ test_that("setup raises suggested floors after the family install", {
   suppressMessages(setup("A study", 7L, root = root, upgrade = FALSE))
   expect_true("hvtiRtemplates" %in% seen$family)
   expect_false(seen$upgrade)
+})
+
+test_that("raise_suggested_floors takes the strictest floor and its remote", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "hvtiRa", "1.0.0", Suggests = "foo (>= 1.0)",
+           Remotes = "foo=me/foo@v1")
+  fake_pkg(lib, "hvtiRb", "1.0.0", Suggests = "foo (>= 2.0)",
+           Remotes = "foo=me/foo@v2")
+  fake_pkg(lib, "foo", "0.5")
+  env <- new.env()
+  local_mocked_bindings(pak_install_lib = recording_pak(env))
+  suppressMessages(raise_suggested_floors(lib, c("hvtiRa", "hvtiRb")))
+  expect_identical(env$calls, list("foo=me/foo@v2"))
+})
+
+test_that("raise_suggested_floors uses another member's remote if needed", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "hvtiRa", "1.0.0", Suggests = "foo (>= 1.0)",
+           Remotes = "foo=me/foo@v2")
+  fake_pkg(lib, "hvtiRb", "1.0.0", Suggests = "foo (>= 2.0)")
+  fake_pkg(lib, "foo", "0.5")
+  env <- new.env()
+  local_mocked_bindings(pak_install_lib = recording_pak(env))
+  suppressMessages(raise_suggested_floors(lib, c("hvtiRa", "hvtiRb")))
+  expect_identical(env$calls, list("foo=me/foo@v2"))
+})
+
+test_that("raise_suggested_floors raises each alone, clears pak's staging", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "hvtiRa", "1.0.0", Suggests = "bad (>= 2.0), good (>= 2.0)")
+  fake_pkg(lib, "bad", "1.0")
+  fake_pkg(lib, "good", "1.0")
+  tried <- character()
+  local_mocked_bindings(
+    pak_install_lib = function(specs, lib, repos = NULL) {
+      tried <<- c(tried, specs)
+      if (identical(specs, "bad")) {
+        dir.create(file.path(lib, "_cache"))
+        stop("no compiler")
+      }
+      fake_pkg_version(lib, specs, "2.0")
+    }
+  )
+  msg <- capture.output(raise_suggested_floors(lib, "hvtiRa"),
+                        type = "message")
+  expect_setequal(tried, c("bad", "good"))
+  expect_false(dir.exists(file.path(lib, "_cache")))
+  msg <- paste(msg, collapse = " ")
+  expect_match(msg, "no compiler", fixed = TRUE)
+  # Only bad is still low.
+  expect_match(msg, "Still below the version the family suggests: bad 1.0",
+               fixed = TRUE)
+  expect_no_match(msg, "Still below[^.]*good", perl = TRUE)
+})
+
+test_that("raise_suggested_floors reports a raise that missed the floor", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "hvtiRa", "1.0.0", Suggests = "foo (>= 2.0)")
+  fake_pkg(lib, "foo", "1.0")
+  local_mocked_bindings(pak_install_lib = function(...) invisible(NULL))
+  msg <- capture.output(raise_suggested_floors(lib, "hvtiRa"),
+                        type = "message")
+  expect_match(paste(msg, collapse = " "), "Still below", fixed = TRUE)
+})
+
+test_that("raise_suggested_floors leaves == and < requirements alone", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "hvtiRa", "1.0.0", Suggests = "foo (== 1.0)")
+  fake_pkg(lib, "foo", "1.2")
+  local_mocked_bindings(
+    pak_install_lib = function(...) stop("must not be reached")
+  )
+  expect_identical(raise_suggested_floors(lib, "hvtiRa"), character())
 })

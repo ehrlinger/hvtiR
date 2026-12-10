@@ -1130,10 +1130,14 @@ pin_textshaping <- function(lib, repos = NULL, locked = character()) {
 #' renv's snapshot validates only `Depends`, `Imports` and `LinkingTo`, and the
 #' floors step reads the same, so a study that locked an older copy keeps it
 #' and the job stops at render. Reads the `Suggests` of each member installed
-#' in `lib` and finds the suggested packages installed below their floor; an
-#' absent one is left absent. Under `upgrade` they are installed with pak, from
-#' the member's own `Remotes` entry when it has one, and the lock guard reports
-#' the move; otherwise nothing is installed and the call that would is shown.
+#' in `lib` and finds the suggested packages installed below a `>=` or `>`
+#' floor; an absent one is left absent. Under `upgrade` each is installed with
+#' pak on its own, so one failure leaves the rest to be raised, from the
+#' `Remotes` entry of the member with the strictest floor (or any member's),
+#' and the lock guard reports the move. A failed install clears pak's staging
+#' folder, which would otherwise stop the snapshot, and anything still below
+#' its floor afterwards is reported. Without `upgrade` nothing is installed and
+#' the call that would is shown.
 #' @param lib The study's library.
 #' @param family The family's package names.
 #' @param repos As for [pak_install_lib()].
@@ -1141,41 +1145,87 @@ pin_textshaping <- function(lib, repos = NULL, locked = character()) {
 #' @return The specs installed, or that would have been, invisibly.
 #' @noRd
 raise_suggested_floors <- function(lib, family, repos = NULL, upgrade = TRUE) {
-  low <- unmet_requirements(lib, paths = lib, fields = "Suggests",
-                            only = family)
-  low <- low[!is.na(low$has) & nzchar(low$op), , drop = FALSE]
-  low <- low[!duplicated(low$dep), , drop = FALSE]
+  low <- suggested_below(lib, family)
   if (!nrow(low)) return(invisible(character()))
-  specs <- vapply(seq_len(nrow(low)), function(i) {
-    remotes <- desc_field(lib, low$by[i], "Remotes")
-    if (is.na(remotes)) return(low$dep[i])
-    r <- trimws(strsplit(remotes, ",", fixed = TRUE)[[1L]])
-    named <- startsWith(r, paste0(low$dep[i], "="))
-    repo <- basename(sub("@.*$", "", sub("^[^=]*=", "", r)))
-    hit <- r[named | (!grepl("=", r, fixed = TRUE) & repo == low$dep[i])]
-    if (length(hit)) hit[1L] else low$dep[i]
+  specs <- vapply(split(low, low$dep), function(x) {
+    # The strictest floor decides, and its member's Remotes entry with it;
+    # failing that any member's entry, as all name the same package.
+    x <- x[order(-xtfrm(package_version(x$ver))), , drop = FALSE]
+    spec <- vapply(x$by, remote_spec, character(1L), lib = lib,
+                   dep = x$dep[1L])
+    hit <- spec[!is.na(spec)]
+    if (length(hit)) hit[1L] else x$dep[1L]
   }, character(1L))
-  what <- paste0(low$dep, " ", low$has, " (", low$by, " suggests ", # nolint
-                 low$op, " ", low$ver, ")")
+  specs <- unname(specs)
   if (!isTRUE(upgrade)) {
     cli::cli_alert_warning(c(
-      "Below the version the family suggests: {what}. ",
+      "Below the version the family suggests: {describe_low(low)}. ",
       "{.code upgrade = FALSE} keeps them; a job that needs one stops at ",
       "render. To raise them, run {.code renv::install({deparse1(specs)})} ",
       "in the study and then {.code renv::snapshot()}."
     ))
     return(invisible(specs))
   }
-  cli::cli_alert_info("Raising {what} to meet the family's floor.")
-  tryCatch(
-    pak_install_lib(specs, lib, repos),
-    error = function(e) {
-      cli::cli_alert_warning(
-        "Raising them failed: {conditionMessage(e)}"
-      )
-    }
+  cli::cli_alert_info(
+    "Raising {describe_low(low)} to meet the family's floor."
   )
+  # One at a time, so a package that fails leaves the others to be raised.
+  for (spec in specs) {
+    tryCatch(
+      pak_install_lib(spec, lib, repos),
+      error = function(e) {
+        # pak's staging folder, left by a failed install, trips the snapshot.
+        unlink(file.path(lib, "_cache"), recursive = TRUE)
+        cli::cli_alert_warning(
+          "Raising {.code {spec}} failed: {conditionMessage(e)}"
+        )
+      }
+    )
+  }
+  still <- suggested_below(lib, family)
+  if (nrow(still)) {
+    cli::cli_alert_warning(c(
+      "Still below the version the family suggests: {describe_low(still)}. ",
+      "A job that needs one stops at render."
+    ))
+  }
   invisible(specs)
+}
+
+#' Suggested packages a study has below a member's `>=` or `>` floor
+#' @param lib The study's library.
+#' @param family The family's package names.
+#' @return The rows of [unmet_requirements()] for them.
+#' @noRd
+suggested_below <- function(lib, family) {
+  low <- unmet_requirements(lib, paths = lib, fields = "Suggests",
+                            only = family)
+  low[!is.na(low$has) & low$op %in% c(">=", ">"), , drop = FALSE]
+}
+
+#' A member's `Remotes` entry for a package, or `NA`
+#' @param by The member.
+#' @param lib The study's library.
+#' @param dep The package.
+#' @return One spec, or `NA`.
+#' @noRd
+remote_spec <- function(by, lib, dep) {
+  remotes <- desc_field(lib, by, "Remotes")
+  if (is.na(remotes)) return(NA_character_)
+  r <- trimws(strsplit(remotes, ",", fixed = TRUE)[[1L]])
+  named <- startsWith(r, paste0(dep, "="))
+  repo <- basename(sub("@.*$", "", sub("^[^=]*=", "", r)))
+  hit <- r[named | (!grepl("=", r, fixed = TRUE) & repo == dep)]
+  if (length(hit)) hit[1L] else NA_character_
+}
+
+#' Rows of [suggested_below()] as one phrase
+#' @param low Those rows.
+#' @return One string.
+#' @noRd
+describe_low <- function(low) {
+  paste0(low$dep, " ", low$has, " (", low$by, " suggests ", low$op, " ",
+         low$ver, ")", collapse = ", ")
 }
 
 #' Install specs with pak into a given library
