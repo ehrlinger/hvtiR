@@ -3420,3 +3420,70 @@ test_that("setup passes the locked packages to pin_textshaping", {
   suppressMessages(setup("A study", 7L, root = root, upgrade = FALSE))
   expect_type(locked, "character")
 })
+
+fake_pkg <- function(lib, pkg, version, ...) {
+  dir.create(file.path(lib, pkg))
+  write.dcf(
+    data.frame(Package = pkg, Version = version, ..., check.names = FALSE),
+    file.path(lib, pkg, "DESCRIPTION")
+  )
+}
+
+test_that("raise_suggested_floors raises a copy below a member's floor", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "hvtiRtemplates", "1.7.3",
+           Suggests = "boostmtree (>= 2.0.13), arrow, ggplot2 (>= 3.5.0)",
+           Remotes = "ehrlinger/ggBoostedTrees, boostmtree=ehrlinger/b/b@v2")
+  fake_pkg(lib, "boostmtree", "2.0.2")
+  fake_pkg(lib, "someother", "1.0.0", Suggests = "arrow (>= 99)")
+  env <- new.env()
+  local_mocked_bindings(pak_install_lib = recording_pak(env))
+  specs <- suppressMessages(
+    raise_suggested_floors(lib, c("hvtiR", "hvtiRtemplates"))
+  )
+  # ggplot2 is absent and stays absent; someother is not a member.
+  expect_identical(specs, "boostmtree=ehrlinger/b/b@v2")
+  expect_identical(env$calls, list("boostmtree=ehrlinger/b/b@v2"))
+})
+
+test_that("raise_suggested_floors under upgrade = FALSE installs nothing", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "hvtiRtemplates", "1.7.3", Suggests = "boostmtree (>= 2.0.13)")
+  fake_pkg(lib, "boostmtree", "2.0.2")
+  local_mocked_bindings(
+    pak_install_lib = function(...) stop("must not be reached")
+  )
+  msg <- capture.output(
+    specs <- raise_suggested_floors(lib, "hvtiRtemplates", upgrade = FALSE),
+    type = "message"
+  )
+  expect_identical(specs, "boostmtree")
+  expect_match(paste(msg, collapse = " "), "renv::install", fixed = TRUE)
+})
+
+test_that("raise_suggested_floors is quiet when floors are met", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "hvtiRtemplates", "1.7.3", Suggests = "boostmtree (>= 2.0.13)")
+  fake_pkg(lib, "boostmtree", "2.0.15")
+  local_mocked_bindings(
+    pak_install_lib = function(...) stop("must not be reached")
+  )
+  expect_silent(specs <- raise_suggested_floors(lib, "hvtiRtemplates"))
+  expect_identical(specs, character())
+})
+
+test_that("setup raises suggested floors after the family install", {
+  root <- withr::local_tempdir()
+  log <- local_setup()
+  seen <- NULL
+  local_mocked_bindings(
+    raise_suggested_floors = function(lib, family, repos = NULL,
+                                      upgrade = TRUE) {
+      seen <<- list(family = family, upgrade = upgrade)
+      invisible(character())
+    }
+  )
+  suppressMessages(setup("A study", 7L, root = root, upgrade = FALSE))
+  expect_true("hvtiRtemplates" %in% seen$family)
+  expect_false(seen$upgrade)
+})
