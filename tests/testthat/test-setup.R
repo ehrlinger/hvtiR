@@ -3287,18 +3287,22 @@ test_that("derived_from takes no positional argument", {
   expect_identical(log$setup_args$study_tracker_id, 7L)
 })
 
-test_that("pin_textshaping installs the pair when harfbuzz is too old", {
+recording_pak <- function(env) {
+  function(specs, lib, repos = NULL) {
+    env$calls <- c(env$calls, list(specs))
+    invisible(NULL)
+  }
+}
+
+test_that("pin_textshaping installs the pair when the study has neither", {
   lib <- withr::local_tempdir()
-  calls <- list()
+  env <- new.env()
   local_mocked_bindings(
     harfbuzz_version = function() package_version("1.7.5"),
-    pak_install_lib = function(specs, lib, repos = NULL) {
-      calls[[length(calls) + 1L]] <<- specs
-      invisible(NULL)
-    }
+    pak_install_lib = recording_pak(env)
   )
-  expect_true(suppressMessages(pin_textshaping(lib)))
-  expect_identical(calls, list(c("ragg@1.3.3", "textshaping@0.4.1")))
+  expect_true(suppressMessages(pin_textshaping(lib, locked = "cli")))
+  expect_identical(env$calls, list(c("ragg@1.3.3", "textshaping@0.4.1")))
 })
 
 test_that("pin_textshaping leaves new or unknown harfbuzz alone", {
@@ -3310,26 +3314,23 @@ test_that("pin_textshaping leaves new or unknown harfbuzz alone", {
   expect_false(pin_textshaping(lib))
   local_mocked_bindings(harfbuzz_version = function() NULL)
   expect_false(pin_textshaping(lib))
-  local_mocked_bindings(harfbuzz_version = function() package_version("1.7.5"))
-  dir.create(file.path(lib, "textshaping"))
-  dir.create(file.path(lib, "ragg"))
-  expect_false(pin_textshaping(lib))
 })
 
-test_that("pin_textshaping pins only ragg beside an installed textshaping", {
-  lib <- withr::local_tempdir()
-  dir.create(file.path(lib, "textshaping"))
-  calls <- list()
+test_that("pin_textshaping leaves an installed or locked pair alone", {
   local_mocked_bindings(
     harfbuzz_version = function() package_version("1.7.5"),
-    pak_install_lib = function(specs, lib, repos = NULL) {
-      calls[[length(calls) + 1L]] <<- specs
-      invisible(NULL)
-    }
+    pak_install_lib = function(...) stop("must not be reached")
   )
-  expect_true(suppressMessages(pin_textshaping(lib)))
-  # The installed textshaping, which may be locked, is not asked for.
-  expect_identical(calls, list("ragg@1.3.3"))
+  for (pkg in c("ragg", "textshaping")) {
+    lib <- withr::local_tempdir()
+    dir.create(file.path(lib, pkg))
+    msg <- capture.output(res <- pin_textshaping(lib), type = "message")
+    expect_false(res)
+    expect_match(paste(msg, collapse = " "), "textshaping@0.4.1", fixed = TRUE)
+    # Locked but absent, as after a failed restore: still not pinned.
+    lib <- withr::local_tempdir()
+    expect_false(suppressMessages(pin_textshaping(lib, locked = pkg)))
+  }
 })
 
 test_that("pin_textshaping reports a failed install and carries on", {
@@ -3362,52 +3363,16 @@ test_that("setup pins ragg and textshaping before the family install", {
   expect_true("ehrlinger/hvtiRutilities" %in% log$pak_lib[[2L]]$specs)
 })
 
-test_that("pin_textshaping pins only textshaping beside an installed ragg", {
-  lib <- withr::local_tempdir()
-  dir.create(file.path(lib, "ragg"))
-  calls <- list()
-  local_mocked_bindings(
-    harfbuzz_version = function() package_version("1.7.5"),
-    pak_install_lib = function(specs, lib, repos = NULL) {
-      calls[[length(calls) + 1L]] <<- specs
-      invisible(NULL)
-    }
-  )
-  expect_true(suppressMessages(pin_textshaping(lib)))
-  expect_identical(calls, list("textshaping@0.4.1"))
-})
-
-test_that("pin_textshaping never pins a locked package, present or not", {
-  lib <- withr::local_tempdir()
-  calls <- list()
-  local_mocked_bindings(
-    harfbuzz_version = function() package_version("1.7.5"),
-    pak_install_lib = function(specs, lib, repos = NULL) {
-      calls[[length(calls) + 1L]] <<- specs
-      invisible(NULL)
-    }
-  )
-  # ragg is locked but its restore failed, so its directory is absent.
-  expect_true(suppressMessages(pin_textshaping(lib, keep = "ragg")))
-  expect_identical(calls, list("textshaping@0.4.1"))
-  calls <- list()
-  expect_false(pin_textshaping(lib, keep = c("ragg", "textshaping")))
-  expect_identical(calls, list())
-})
-
-test_that("setup(upgrade = FALSE) passes locked and left-out packages to pin", {
+test_that("setup passes the locked packages to pin_textshaping", {
   root <- withr::local_tempdir()
   log <- local_setup()
-  kept <- NULL
+  locked <- NULL
   local_mocked_bindings(
-    pin_textshaping = function(lib, repos = NULL, keep = character()) {
-      kept <<- keep
+    pin_textshaping = function(lib, repos = NULL, locked = character()) {
+      locked <<- locked
       invisible(FALSE)
     }
   )
   suppressMessages(setup("A study", 7L, root = root, upgrade = FALSE))
-  expect_type(kept, "character")
-  kept <- NULL
-  suppressMessages(setup("A study", 7L, root = root))
-  expect_null(kept)
+  expect_type(locked, "character")
 })

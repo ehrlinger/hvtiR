@@ -1048,37 +1048,39 @@ harfbuzz_version <- function() {
 #' Install the pinned ragg and textshaping when the system harfbuzz is too old
 #'
 #' Runs before the family install, which then leaves them alone (pak's
-#' `upgrade = FALSE`). Installs only the one of the pair that is missing, so
-#' an installed (possibly locked) one never moves; does nothing when both are
-#' there, or when harfbuzz is new enough or unknown. A failed install is
-#' reported and left for the installs that follow to report as they would have.
+#' `upgrade = FALSE`). Pins only when the study has neither package, in the
+#' library or in the lockfile; otherwise it says how to pin by hand and changes
+#' nothing. Does nothing when harfbuzz is new enough or unknown. A failed
+#' install is reported and left for the installs that follow to report.
 #' @param lib The study's library.
 #' @param repos As for [pak_install_lib()].
-#' @param keep Packages not to pin: under `setup(upgrade = FALSE)`, those the
-#'   lockfile records and those healing left out, so a lock never moves and a
-#'   failed restore stays a reported failure rather than a silent substitute.
+#' @param locked Packages the lockfile records or healing left out.
 #' @return `TRUE` when the pins were installed, invisibly.
 #' @noRd
-pin_textshaping <- function(lib, repos = NULL, keep = character()) {
-  # Only the half that is missing: one already installed may be locked, and
-  # setup(upgrade = FALSE) must not move it. With textshaping alone, the
-  # family install would add the newest ragg, which needs a textshaping that
-  # does not build here, so a missing ragg is still pinned.
-  have <- dir.exists(file.path(lib, c("ragg", "textshaping")))
-  if (all(have)) return(invisible(FALSE))
-  # A locked one stays as the lock has it, or as healing reported it left out.
-  locked <- c("ragg", "textshaping") %in% keep
-  specs <- textshaping_pins[!have & !locked]
-  if (length(specs) == 0L) return(invisible(FALSE))
+pin_textshaping <- function(lib, repos = NULL, locked = character()) {
   hb <- harfbuzz_version()
   if (is.null(hb) || hb >= harfbuzz_math) return(invisible(FALSE))
+  pair <- c("ragg", "textshaping")
+  # Pin only a study that has neither, installed or locked. Anything else is
+  # the study's own choice, which setup() must not move or pull around as a
+  # dependency of the other; it is told how to pin by hand instead.
+  if (any(dir.exists(file.path(lib, pair))) || any(pair %in% locked)) {
+    cli::cli_alert_info(paste(
+      "The system harfbuzz is {hb}, too old for textshaping 1.1.0. This",
+      "study already has or locks ragg or textshaping, so they are left as",
+      "they are. If textshaping fails to build, run",
+      "{.code renv::install(c(\"ragg@1.3.3\", \"textshaping@0.4.1\"),",
+      "library = {deparse1(lib)})} and then {.fn setup} again."
+    ))
+    return(invisible(FALSE))
+  }
   cli::cli_alert_info(paste(
     "The system harfbuzz is {hb}, too old for textshaping 1.1.0, so",
-    "{.code {specs}} {?is/are} installed instead."
+    "{.pkg ragg} 1.3.3 and {.pkg textshaping} 0.4.1 are installed instead."
   ))
   ok <- tryCatch(
     {
-      pak_install_lib(specs, lib, repos)
+      pak_install_lib(textshaping_pins, lib, repos)
       TRUE
     },
     error = function(e) {
@@ -2126,10 +2128,8 @@ setup <- function(study, study_tracker_id = NULL, root = NULL, adopt = FALSE,
   # upgrade = FALSE never moves a pin, and installing what healing left out
   # would lock it at its newest release.
   if (!isTRUE(upgrade)) others <- setdiff(others, missing$package)
-  # upgrade = FALSE never moves a pin, even one healing left out.
   pin_textshaping(
-    project_lib, repos,
-    keep = if (!isTRUE(upgrade)) union(names(before), missing$package)
+    project_lib, repos, locked = union(names(before), missing$package)
   )
   add <- install_specs(family_wanted)
   if (length(add)) {
