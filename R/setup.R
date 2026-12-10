@@ -1018,6 +1018,66 @@ finish_expr <- function(root, before, sha = NULL, libpkgs = NULL,
   )
 }
 
+#' The ragg and textshaping releases that build against an old harfbuzz
+#'
+#' textshaping 1.1.0 uses `HB_OT_MATH_GLYPH_PART_FLAG_EXTENDER`, the name
+#' harfbuzz gave that flag in May 2019 (2.5.0), so it does not compile on RHEL 8
+#' (harfbuzz 1.7.5), where Package Manager serves it only as source
+#' (r-lib/textshaping#85). Current ragg needs a newer textshaping, so the two
+#' are pinned together.
+#' @noRd
+textshaping_pins <- c("ragg@1.3.3", "textshaping@0.4.1")
+harfbuzz_math <- "2.5.0"
+
+#' The system harfbuzz version, from pkg-config, on Linux
+#' @return A `package_version`, or `NULL` off Linux, without pkg-config, or
+#'   when pkg-config does not know harfbuzz.
+#' @noRd
+harfbuzz_version <- function() {
+  if (Sys.info()[["sysname"]] != "Linux") return(NULL)
+  pc <- Sys.which("pkg-config")
+  if (!nzchar(pc)) return(NULL)
+  out <- suppressWarnings(tryCatch(
+    system2(pc, c("--modversion", "harfbuzz"), stdout = TRUE, stderr = FALSE),
+    error = function(e) NULL
+  ))
+  if (length(out) == 0L || !is.null(attr(out, "status"))) return(NULL)
+  tryCatch(package_version(trimws(out[[1L]])), error = function(e) NULL)
+}
+
+#' Install the pinned ragg and textshaping when the system harfbuzz is too old
+#'
+#' Runs before the family install, which then leaves them alone (pak's
+#' `upgrade = FALSE`). Does nothing when the library already has textshaping,
+#' or when harfbuzz is new enough or unknown. A failed install is reported and
+#' left for the installs that follow to report as they would have.
+#' @param lib The study's library.
+#' @param repos As for [pak_install_lib()].
+#' @return `TRUE` when the pins were installed, invisibly.
+#' @noRd
+pin_textshaping <- function(lib, repos = NULL) {
+  if (dir.exists(file.path(lib, "textshaping"))) return(invisible(FALSE))
+  hb <- harfbuzz_version()
+  if (is.null(hb) || hb >= harfbuzz_math) return(invisible(FALSE))
+  cli::cli_alert_info(paste(
+    "The system harfbuzz is {hb}, too old for textshaping 1.1.0, so",
+    "{.pkg ragg} 1.3.3 and {.pkg textshaping} 0.4.1 are installed instead."
+  ))
+  ok <- tryCatch(
+    {
+      pak_install_lib(textshaping_pins, lib, repos)
+      TRUE
+    },
+    error = function(e) {
+      cli::cli_alert_warning(
+        "Installing them failed: {conditionMessage(e)}"
+      )
+      FALSE
+    }
+  )
+  invisible(ok)
+}
+
 #' Install specs with pak into a given library
 #' @param specs Install specs.
 #' @param lib The library, a study's project library.
@@ -2053,6 +2113,7 @@ setup <- function(study, study_tracker_id = NULL, root = NULL, adopt = FALSE,
   # upgrade = FALSE never moves a pin, and installing what healing left out
   # would lock it at its newest release.
   if (!isTRUE(upgrade)) others <- setdiff(others, missing$package)
+  pin_textshaping(project_lib, repos)
   add <- install_specs(family_wanted)
   if (length(add)) {
     tryCatch(
