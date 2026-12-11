@@ -118,8 +118,10 @@ Once the study's renv is active in a session, `setup()` would replace
 packages that session has loaded. So from inside an active project it
 installs nothing there: it runs itself again in a fresh R session
 started outside any project, prints that session's output, and then
-opens the project. When that fresh session cannot load `hvtiR`
-(installed only in a study's library), it stops and names the command to
+opens the project. When that fresh session loads an older `hvtiR` than
+this one, it first updates that copy in the user library, through the
+same R. When that fresh session cannot load `hvtiR` (installed only in a
+study's library), or the update fails, it stops and names the command to
 run from a session started outside the project.
 
 In the install, the study stops using renv's per-user cache
@@ -129,6 +131,17 @@ applies to everyone), links already in the library are copied in
 and any link whose target the user cannot read is removed, as is pak's
 leftover `_cache` directory, and the package reinstalled. A shared
 library cannot depend on one user's home.
+
+Two version problems are handled before and after the family install. On
+Linux with a system harfbuzz older than 2.5.0, such as RHEL 8's,
+textshaping 1.1.0 does not compile, so a study that has neither `ragg`
+nor `textshaping` gets `ragg` 1.3.3 and `textshaping` 0.4.1; a study
+that already has either is left alone and shown the
+[`renv::install()`](https://rstudio.github.io/renv/reference/install.html)
+call that pins them. And a package the family suggests at a version
+floor (`>=` or `>`) that the study already holds below that floor is
+raised, one package at a time, from the suggesting member's `Remotes`;
+under `upgrade = FALSE` it is only reported.
 
 No personal GitHub token is needed. The family is installed with pak,
 which carries a shared token, into the study's library, and renv keeps

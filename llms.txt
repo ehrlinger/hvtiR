@@ -56,27 +56,27 @@ registered yet, pass `derived_from = <its ID>` in place of
 whether to adopt the folder; the default answer is Yes, so pressing
 Enter alone adopts it and deletes the template copies cleanup removes.
 Run this once per study, before anything else. Once the study’s renv is
-active, rerun it from an R session started outside the project, passing
-`root =`: from inside it stops before installing anything and names the
-command to run, because it replaces packages that session has loaded. It
-also stops the study using renv’s per-user cache, so the shared library
-holds real copies a teammate can read, and reinstalls any package that
-was only a link into someone’s home. It cleans up template copies first
-and only then locks the packages, so the lockfile records what the study
-declares and not what the templates happened to mention. Adopting an
-existing (legacy) study, by answering Yes or by passing `adopt = TRUE`
-with `root =`, is what cleans up its template copies. **That deletes
-every `tp.*` file by name, even an edited one, with no backup**, so
-rescue your own first or add `cleanup = FALSE`. A study that already has
-a `renv.lock` keeps its locked versions unless the declared family needs
-newer ones, in which case
-[`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) moves
-them, lists each move and records them (`upgrade = TRUE`, the default;
-pass `upgrade = FALSE` for a study in revision, whose versions must not
-move), and every package that lockfile recorded is declared on first
-conversion, so none drop out. No personal GitHub token is needed: the
-packages are installed with pak, which carries a shared token, and renv
-keeps the environment (lockfile, restore, snapshot). It is safe to
+active, rerunning it from inside installs nothing in that session,
+because it replaces packages the session has loaded: it runs itself
+again in a fresh R outside the project, updating that R’s hvtiR first
+when it is older, and then reopens the project. It also stops the study
+using renv’s per-user cache, so the shared library holds real copies a
+teammate can read, and reinstalls any package that was only a link into
+someone’s home. It cleans up template copies first and only then locks
+the packages, so the lockfile records what the study declares and not
+what the templates happened to mention. Adopting an existing (legacy)
+study, by answering Yes or by passing `adopt = TRUE` with `root =`, is
+what cleans up its template copies. **That deletes every `tp.*` file by
+name, even an edited one, with no backup**, so rescue your own first or
+add `cleanup = FALSE`. A study that already has a `renv.lock` keeps its
+locked versions unless the declared family needs newer ones, in which
+case [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md)
+moves them, lists each move and records them (`upgrade = TRUE`, the
+default; pass `upgrade = FALSE` for a study in revision, whose versions
+must not move), and every package that lockfile recorded is declared on
+first conversion, so none drop out. No personal GitHub token is needed:
+the packages are installed with pak, which carries a shared token, and
+renv keeps the environment (lockfile, restore, snapshot). It is safe to
 rerun.
 
 Every study gets the family and a standard set of analysis packages,
