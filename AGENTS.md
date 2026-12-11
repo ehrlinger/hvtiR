@@ -1,8 +1,8 @@
 # hvtiR
 
 The one-command installer and diagnostic for the HVTI R package family:
-`install()`, `update()`, `status()`, `doctor()` and `members()`. Five exports
-across six source files, importing `cli` and `utils`. The job catalog and its
+`install()`, `update()`, `setup()`, `status()`, `doctor()` and `members()`. Six
+exports across eight source files, importing `cli`, `rlang` and `utils`. The job catalog and its
 `jobs()` accessor left this package in 1.2.0; they live in `hvtiRtemplates` as
 `inst/extdata/templates.json` and `template_catalog()`.
 

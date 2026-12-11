@@ -57,9 +57,10 @@ yet, pass `derived_from = <its ID>` in place of `study_tracker_id`.
 With no `_study.yml` there, `setup()` asks whether to adopt the folder; the
 default answer is Yes, so pressing Enter alone adopts it and deletes the template copies cleanup
 removes. Run this once per study, before anything else. Once the
-study's renv is active, rerun it from an R session started outside the
-project, passing `root =`: from inside it stops before installing anything and
-names the command to run, because it replaces packages that session has loaded.
+study's renv is active, rerunning it from inside installs nothing in that
+session, because it replaces packages the session has loaded: it runs itself
+again in a fresh R outside the project, updating that R's hvtiR first when it
+is older, and then reopens the project.
 It also stops the study using renv's
 per-user cache, so the shared library holds real copies a teammate can read,
 and reinstalls any package that was only a link into someone's home. It cleans
