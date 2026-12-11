@@ -1,5 +1,86 @@
 # Changelog
 
+## hvtiR 1.3.14
+
+- Catalog versions refreshed from `main`: `TemporalHazard` dev 1.3.2 to
+  1.4.0; `hvtiPlotR` dev 2.8.26 to 2.8.27; `hvtiRtemplates` dev 1.7.0 to
+  1.7.1. The catalog ships in the package and is published as
+  `members.json`, so its recorded versions are content rather than
+  bookkeeping.
+
+- [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) run
+  from inside a project now updates the user library’s older `hvtiR`
+  itself, through the same R and library paths its check uses, then
+  reruns outside the project
+  ([\#232](https://github.com/ehrlinger/hvtiR/issues/232)). It stops
+  only if that update fails, and then gives a command that installs into
+  the library the check reads. The old advice,
+  `pak::pak("ehrlinger/hvtiR")` “outside any project”, sent the install
+  to the study library or, through a site `Rscript` wrapper, to another
+  R.
+
+- [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) on
+  Linux with a system harfbuzz older than 2.5.0, such as RHEL 8’s 1.7.5,
+  installs `ragg` 1.3.3 and `textshaping` 0.4.1 into the study library
+  before the family, and says so
+  ([\#234](https://github.com/ehrlinger/hvtiR/issues/234)). textshaping
+  1.1.0 does not compile against that harfbuzz (r-lib/textshaping#85),
+  and current `ragg` needs it, so the install failed until the pair was
+  pinned by hand. It pins only a study that has neither package,
+  installed or in its lockfile; otherwise it changes nothing and prints
+  the
+  [`renv::install()`](https://rstudio.github.io/renv/reference/install.html)
+  call that pins them.
+
+- [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) now
+  honours the `>=` and `>` floors in the family’s `Suggests`. A
+  suggested package the study already has below a member’s floor, such
+  as a locked boostmtree 2.0.2 under hvtiRtemplates’
+  `boostmtree (>= 2.0.13)`, is raised with pak, one package at a time,
+  from the `Remotes` entry of the member with the strictest floor, and
+  the move is reported. A package that fails to install, or is still
+  below its floor afterwards, is named, and the failed install’s staging
+  folder is cleared so the snapshot still runs. Under `upgrade = FALSE`
+  nothing is raised and
+  [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md)
+  prints the
+  [`renv::install()`](https://rstudio.github.io/renv/reference/install.html)
+  call that would. A suggested package the study does not have is still
+  not installed.
+
+- [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) from
+  inside a project, when it updates the fresh R’s older `hvtiR`, now
+  installs into the user library, created if need be, when that R’s
+  first library is the site or system library or not writable, and stops
+  with a clear message when `R_LIBS_USER` is empty or `NULL`. When the
+  update works but GitHub `main` is still older than the session’s
+  development build, or a library ahead of the user library still holds
+  an older copy, it says which instead of reporting a failed update.
+
+- A failed `ragg`/`textshaping` pin, or a failed raise of a suggested
+  package, clears only pak’s own `_cache` staging folder, so the
+  snapshot still runs;
+  [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) is
+  quiet about the pin once the study holds the pinned pair.
+
+- Catalog versions refreshed from CRAN and `main`: `TemporalHazard` CRAN
+  1.3.0 to 1.4.0; `TemporalHazard` dev 1.4.0 to 1.4.1; `ggBoostedTrees`
+  dev 0.10.3 to 0.10.4; `hvtiPlotR` dev 2.8.27 to 2.8.28;
+  `hvtiRdatabuild` dev 0.3.7 to 0.3.8; `hvtiRimputation` dev 0.1.5 to
+  0.1.6; `hvtiRpropensity` dev 0.2.7 to 1.0.0; `hvtiRtemplates` dev
+  1.7.1 to 1.7.4; `hvtiRutilities` dev 1.5.31 to 1.5.32. The catalog
+  ships in the package and is published as `members.json`, so its
+  recorded versions are content rather than bookkeeping.
+
+- Family floors refreshed from `main`: `hvtiPlotR` Suggests
+  `hvtiRpropensity` (no floor) to (\>= 0.2.3); `hvtiRtemplates` Suggests
+  `TemporalHazard` (\>= 1.3.2) to (\>= 1.4.1); `hvtiRtemplates` Suggests
+  `hvtiRdatabuild` (\>= 0.3.5) to (\>= 0.3.8); `hvtiRtemplates` Suggests
+  `hvtiRimputation` (\>= 0.1.6) added; `hvtiRtemplates` Suggests
+  `hvtiRpropensity` (\>= 0.2.7) to (\>= 0.2.8). `family-floors.csv`
+  ships in the package and records the version floors members declare on
+  one another.
+
 ## hvtiR 1.3.13
 
 - Family floors refreshed from `main`: `hvtiRtemplates` Suggests
