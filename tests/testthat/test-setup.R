@@ -1870,10 +1870,28 @@ test_that("setup updates a fresh R's older hvtiR, then reruns", {
   expect_identical(setup("A study", 7L), list())
   # Check, update, check again, rerun.
   expect_length(log$scripts, 4L)
-  expect_match(
-    log$scripts[[2L]],
-    "pak::pak(\"ehrlinger/hvtiR\", lib = .libPaths()[1L]", fixed = TRUE
+  expect_true(any(grepl(
+    "pak::pak(\"ehrlinger/hvtiR\", lib = lib", log$scripts[[2L]], fixed = TRUE
+  )))
+  # A site, system or unwritable first library sends it to the user library.
+  expect_true(any(grepl("R_LIBS_USER", log$scripts[[2L]], fixed = TRUE)))
+})
+
+test_that("setup says main is older when the update worked but fell short", {
+  log <- new.env()
+  mine <- utils::packageVersion("hvtiR")
+  local_mocked_bindings(
+    renv_state = function(...) "active",
+    run_outside_project = stale_fresh_r(log, list("1.0.0", "1.0.1")),
+    open_project = function(root) stop("must not be reached")
   )
+  withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
+  err <- tryCatch(setup("A study", 7L), error = conditionMessage)
+  expect_match(err, "1.0.1", fixed = TRUE)
+  expect_match(err, "development build", fixed = TRUE)
+  expect_no_match(err, "Updating it there failed", fixed = TRUE)
+  # Check, update, check again; no rerun.
+  expect_length(log$scripts, 3L)
 })
 
 test_that("setup refuses when the fresh R's older hvtiR cannot be updated", {
@@ -3566,4 +3584,45 @@ test_that("raise_suggested_floors leaves == and < requirements alone", {
     pak_install_lib = function(...) stop("must not be reached")
   )
   expect_identical(raise_suggested_floors(lib, "hvtiRa"), character())
+})
+
+test_that("pin_textshaping clears pak's staging after a failed install", {
+  lib <- withr::local_tempdir()
+  local_mocked_bindings(
+    harfbuzz_version = function() package_version("1.7.5"),
+    pak_install_lib = function(specs, lib, repos = NULL) {
+      dir.create(file.path(lib, "_cache"))
+      stop("no compiler")
+    }
+  )
+  expect_false(suppressMessages(pin_textshaping(lib)))
+  expect_false(dir.exists(file.path(lib, "_cache")))
+})
+
+test_that("pin_textshaping is quiet once the study holds the pinned pair", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "ragg", "1.3.3")
+  fake_pkg(lib, "textshaping", "0.4.1")
+  local_mocked_bindings(
+    harfbuzz_version = function() package_version("1.7.5"),
+    pak_install_lib = function(...) stop("must not be reached")
+  )
+  expect_silent(res <- pin_textshaping(lib, locked = c("ragg", "textshaping")))
+  expect_false(res)
+})
+
+test_that("harfbuzz_version is NULL off Linux", {
+  local_mocked_bindings(sys_name = function() "Darwin")
+  expect_null(harfbuzz_version())
+})
+
+test_that("clear_pak_staging leaves a _cache that is a package", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "_cache", "1.0")
+  clear_pak_staging(lib)
+  expect_true(dir.exists(file.path(lib, "_cache")))
+  unlink(file.path(lib, "_cache"), recursive = TRUE)
+  dir.create(file.path(lib, "_cache"))
+  clear_pak_staging(lib)
+  expect_false(dir.exists(file.path(lib, "_cache")))
 })

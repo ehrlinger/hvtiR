@@ -277,8 +277,13 @@ fresh_r_hvtir_version <- function() {
 #' user to run `pak::pak()` "outside any project" sent the install to the wrong
 #' library: a shell `Rscript` wrapper picked another R, and an install inside
 #' the study went to the study library.
+#' When that first library is the site or system library, or not writable,
+#' as when the user library's folder was never created and R dropped it, the
+#' install goes to the user library instead, created if need be, so a shared
+#' server's site library is never written to.
 #' @param fresh,mine The fresh R's version and this session's.
-#' @return The fresh R's version after the update, or `NULL`.
+#' @return A list: `ok`, whether the install exited cleanly, and `version`,
+#'   the fresh R's version after it, or `NULL`.
 #' @noRd
 update_fresh_hvtir <- function(fresh, mine) {
   cli::cli_alert_info(paste(
@@ -287,12 +292,20 @@ update_fresh_hvtir <- function(fresh, mine) {
   ))
   script <- tempfile(fileext = ".R")
   on.exit(unlink(script), add = TRUE)
-  write_script(paste0(
-    "pak::pak(", deparse1(SELF_REPO), ", lib = .libPaths()[1L], ask = FALSE)"
+  write_script(c(
+    "lib <- .libPaths()[1L]",
+    "shared <- normalizePath(c(.Library.site, .Library), mustWork = FALSE)",
+    "if (file.access(lib, 2L) != 0L ||",
+    "    normalizePath(lib, mustWork = FALSE) %in% shared) {",
+    "  lib <- strsplit(Sys.getenv('R_LIBS_USER'), .Platform$path.sep)[[1L]]",
+    "  lib <- path.expand(lib[1L])",
+    "  dir.create(lib, recursive = TRUE, showWarnings = FALSE)",
+    "}",
+    paste0("pak::pak(", deparse1(SELF_REPO), ", lib = lib, ask = FALSE)")
   ), script)
   run <- run_outside_project(script)
-  if (run$status != 0L) return(fresh)
-  fresh_r_hvtir_version()
+  if (run$status != 0L) return(list(ok = FALSE, version = NULL))
+  list(ok = TRUE, version = fresh_r_hvtir_version())
 }
 
 #' Run `setup()` in a fresh R outside any project, then open the study
@@ -1065,7 +1078,7 @@ harfbuzz_math <- "2.5.0"
 #'   when pkg-config does not know harfbuzz.
 #' @noRd
 harfbuzz_version <- function() {
-  if (Sys.info()[["sysname"]] != "Linux") return(NULL)
+  if (sys_name() != "Linux") return(NULL)
   pc <- Sys.which("pkg-config")
   if (!nzchar(pc)) return(NULL)
   out <- suppressWarnings(tryCatch(
@@ -1074,6 +1087,17 @@ harfbuzz_version <- function() {
   ))
   if (length(out) == 0L || !is.null(attr(out, "status"))) return(NULL)
   tryCatch(package_version(trimws(out[[1L]])), error = function(e) NULL)
+}
+
+#' Remove pak's staging folder from a library, if a failed install left one
+#'
+#' Only a real `_cache` directory without a `DESCRIPTION`, as
+#' [library_debris()] defines it; a link or a package of that name stays.
+#' @param lib A library path.
+#' @noRd
+clear_pak_staging <- function(lib) {
+  staging <- intersect(library_debris(lib), "_cache")
+  unlink(file.path(lib, staging), recursive = TRUE)
 }
 
 #' Install the pinned ragg and textshaping when the system harfbuzz is too old
@@ -1092,6 +1116,12 @@ pin_textshaping <- function(lib, repos = NULL, locked = character()) {
   hb <- harfbuzz_version()
   if (is.null(hb) || hb >= harfbuzz_math) return(invisible(FALSE))
   pair <- c("ragg", "textshaping")
+  # Already pinned, by an earlier setup(): nothing to say.
+  pinned <- vapply(pair, desc_field, character(1L), lib = lib,
+                   field = "Version")
+  if (identical(unname(pinned), sub("^.*@", "", textshaping_pins))) {
+    return(invisible(FALSE))
+  }
   # Pin only a study that has neither, installed or locked. Anything else is
   # the study's own choice, which setup() must not move or pull around as a
   # dependency of the other; it is told how to pin by hand instead.
@@ -1115,6 +1145,8 @@ pin_textshaping <- function(lib, repos = NULL, locked = character()) {
       TRUE
     },
     error = function(e) {
+      # pak's staging folder, left by a failed install, trips the snapshot.
+      clear_pak_staging(lib)
       cli::cli_alert_warning(
         "Installing them failed: {conditionMessage(e)}"
       )
@@ -1175,7 +1207,7 @@ raise_suggested_floors <- function(lib, family, repos = NULL, upgrade = TRUE) {
       pak_install_lib(spec, lib, repos),
       error = function(e) {
         # pak's staging folder, left by a failed install, trips the snapshot.
-        unlink(file.path(lib, "_cache"), recursive = TRUE)
+        clear_pak_staging(lib)
         cli::cli_alert_warning(
           "Raising {.code {spec}} failed: {conditionMessage(e)}"
         )
@@ -1918,10 +1950,12 @@ guard_session <- function(root, study, study_tracker_id,
   fresh <- if (!child && !locked) fresh_r_hvtir_version()
   mine <- utils::packageVersion("hvtiR")
   stale <- !is.null(fresh) && fresh < mine
+  update_failed <- FALSE
   if (stale) {
     updated <- update_fresh_hvtir(fresh, mine)
-    stale <- is.null(updated) || updated < mine
-    if (!stale) fresh <- updated
+    update_failed <- !updated$ok || is.null(updated$version)
+    if (!update_failed) fresh <- updated$version
+    stale <- update_failed || fresh < mine
   }
   if (!is.null(fresh) && !stale) {
     adopt <- adopt_before_rerun(target, adopt, dots[["cleanup"]])
@@ -1939,6 +1973,15 @@ guard_session <- function(root, study, study_tracker_id,
       c(x = paste(
         "On Windows this session holds the study library's compiled",
         "packages open, so a fresh R session could not replace them."
+      ))
+    } else if (stale && !update_failed) {
+      # The update worked, but GitHub `main` is older than this session.
+      c(x = paste(
+        "A fresh R session outside any project loads {.pkg hvtiR} {fresh},",
+        "the version on GitHub {.code main}, which is older than this",
+        "session's {mine}, a development build. Install this build where",
+        "that R finds it, or run {.fn setup} from this build outside any",
+        "project."
       ))
     } else if (stale) {
       c(
