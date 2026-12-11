@@ -113,7 +113,8 @@ Close any open project first. `setup()` relaunches itself in a fresh R outside
 the project, and that R loads hvtiR from your user or site library, not the
 study's. If the copy there is older than the one in your session, `setup()`
 updates it there first, through the same R. It stops and names both versions
-only if that update fails.
+only when that update fails, or when a library ahead of yours on that R's path,
+such as one `R_LIBS` names, still holds an older copy.
 
 Then set up the new subfolder:
 

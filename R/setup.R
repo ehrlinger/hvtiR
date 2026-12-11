@@ -270,20 +270,53 @@ fresh_r_hvtir_version <- function() {
   package_version(found[[length(found)]])
 }
 
+#' The fresh R's code that picks the library to update hvtiR in
+#'
+#' The first library that R sees, unless it is the site or system library or
+#' not writable, as when the user library's folder was never created and R
+#' dropped it; then the user library, created if need be, so a shared server's
+#' site library is never written to. It stops rather than guess when
+#' `R_LIBS_USER` is empty or `NULL` (R's way to turn the user library off), or
+#' the user library still cannot be written. Base R only: it runs in the fresh
+#' R, and a test evaluates it with `.libPaths()` replaced.
+#' @return Lines of R code that leave the library in `lib`.
+#' @noRd
+update_lib_lines <- function() {
+  c(
+    "lib <- .libPaths()[1L]",
+    "shared <- normalizePath(c(.Library.site, .Library), mustWork = FALSE)",
+    "# file.access() cannot tell a writable folder on Windows; there the",
+    "# shared-library test does the work.",
+    "if (file.access(lib, 2L) != 0L ||",
+    "    normalizePath(lib, mustWork = FALSE) %in% shared) {",
+    "  first <- lib",
+    "  lib <- Sys.getenv('R_LIBS_USER')",
+    "  lib <- strsplit(lib, .Platform$path.sep, fixed = TRUE)[[1L]][1L]",
+    "  if (is.na(lib) || !nzchar(lib) || identical(lib, 'NULL')) {",
+    "    stop('The first library, ', first, ', is shared or not writable, ',",
+    "         'and R_LIBS_USER names no user library.', call. = FALSE)",
+    "  }",
+    "  lib <- path.expand(lib)",
+    "  dir.create(lib, recursive = TRUE, showWarnings = FALSE)",
+    "  if (file.access(lib, 2L) != 0L) {",
+    "    stop('The user library, ', lib, ', cannot be written.',",
+    "         call. = FALSE)",
+    "  }",
+    "}"
+  )
+}
+
 #' Update the fresh R's hvtiR when it is older than this session's
 #'
-#' Installs into the first library that fresh R sees, the user library, through
-#' the same R and the same restored library paths the guard checks. Telling the
-#' user to run `pak::pak()` "outside any project" sent the install to the wrong
-#' library: a shell `Rscript` wrapper picked another R, and an install inside
-#' the study went to the study library.
-#' When that first library is the site or system library, or not writable,
-#' as when the user library's folder was never created and R dropped it, the
-#' install goes to the user library instead, created if need be, so a shared
-#' server's site library is never written to.
+#' Installs through the same R and the same restored library paths the guard
+#' checks, into the library [update_lib_lines()] picks. Telling the user to run
+#' `pak::pak()` "outside any project" sent the install to the wrong library: a
+#' shell `Rscript` wrapper picked another R, and an install inside the study
+#' went to the study library.
 #' @param fresh,mine The fresh R's version and this session's.
-#' @return A list: `ok`, whether the install exited cleanly, and `version`,
-#'   the fresh R's version after it, or `NULL`.
+#' @return A list: `ok`, whether the install exited cleanly; `lib` and
+#'   `installed`, where it installed and the version it left there; and
+#'   `version`, the fresh R's version after it, or `NULL`.
 #' @noRd
 update_fresh_hvtir <- function(fresh, mine) {
   cli::cli_alert_info(paste(
@@ -291,21 +324,24 @@ update_fresh_hvtir <- function(fresh, mine) {
     "this session's {mine}. Updating it in the user library."
   ))
   script <- tempfile(fileext = ".R")
-  on.exit(unlink(script), add = TRUE)
+  out <- tempfile(fileext = ".txt")
+  on.exit(unlink(c(script, out)), add = TRUE)
   write_script(c(
-    "lib <- .libPaths()[1L]",
-    "shared <- normalizePath(c(.Library.site, .Library), mustWork = FALSE)",
-    "if (file.access(lib, 2L) != 0L ||",
-    "    normalizePath(lib, mustWork = FALSE) %in% shared) {",
-    "  lib <- strsplit(Sys.getenv('R_LIBS_USER'), .Platform$path.sep)[[1L]]",
-    "  lib <- path.expand(lib[1L])",
-    "  dir.create(lib, recursive = TRUE, showWarnings = FALSE)",
-    "}",
-    paste0("pak::pak(", deparse1(SELF_REPO), ", lib = lib, ask = FALSE)")
+    paste0("hvtir_out <- ", deparse1(out)),
+    update_lib_lines(),
+    paste0("pak::pak(", deparse1(SELF_REPO), ", lib = lib, ask = FALSE)"),
+    "writeLines(c(lib, format(utils::packageVersion('hvtiR', lib.loc = lib))),",
+    "           hvtir_out)"
   ), script)
   run <- run_outside_project(script)
-  if (run$status != 0L) return(list(ok = FALSE, version = NULL))
-  list(ok = TRUE, version = fresh_r_hvtir_version())
+  if (run$status != 0L || !file.exists(out)) {
+    return(list(ok = FALSE, lib = NULL, installed = NULL, version = NULL))
+  }
+  res <- readLines(out)
+  list(
+    ok = TRUE, lib = res[[1L]], installed = package_version(res[[2L]]),
+    version = fresh_r_hvtir_version()
+  )
 }
 
 #' Run `setup()` in a fresh R outside any project, then open the study
@@ -1091,8 +1127,9 @@ harfbuzz_version <- function() {
 
 #' Remove pak's staging folder from a library, if a failed install left one
 #'
-#' Only a real `_cache` directory without a `DESCRIPTION`, as
-#' [library_debris()] defines it; a link or a package of that name stays.
+#' Only a real `_cache` directory without a `DESCRIPTION`, or a dead link, as
+#' [library_debris()] defines them; a live link or a package of that name
+#' stays.
 #' @param lib A library path.
 #' @noRd
 clear_pak_staging <- function(lib) {
@@ -1951,11 +1988,15 @@ guard_session <- function(root, study, study_tracker_id,
   mine <- utils::packageVersion("hvtiR")
   stale <- !is.null(fresh) && fresh < mine
   update_failed <- FALSE
+  shadowed <- FALSE
   if (stale) {
     updated <- update_fresh_hvtir(fresh, mine)
     update_failed <- !updated$ok || is.null(updated$version)
     if (!update_failed) fresh <- updated$version
     stale <- update_failed || fresh < mine
+    # The install reached this version, yet the fresh R loads an older copy
+    # from a library ahead of it.
+    shadowed <- stale && !update_failed && updated$installed >= mine
   }
   if (!is.null(fresh) && !stale) {
     adopt <- adopt_before_rerun(target, adopt, dots[["cleanup"]])
@@ -1973,6 +2014,13 @@ guard_session <- function(root, study, study_tracker_id,
       c(x = paste(
         "On Windows this session holds the study library's compiled",
         "packages open, so a fresh R session could not replace them."
+      ))
+    } else if (shadowed) {
+      c(x = paste(
+        "{.pkg hvtiR} {updated$installed} was installed into",
+        "{.file {updated$lib}}, but a fresh R session outside any project",
+        "still loads {fresh} from a library ahead of it on its path, such as",
+        "one {.envvar R_LIBS} names. Update or remove the copy there."
       ))
     } else if (stale && !update_failed) {
       # The update worked, but GitHub `main` is older than this session.

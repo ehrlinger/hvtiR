@@ -1837,7 +1837,8 @@ test_that("setup refuses when a fresh R cannot load hvtiR", {
 # A fresh R whose hvtiR is `versions[[1]]` until the update runs, then
 # `versions[[2]]`. The update script returns `update_status`; the relaunch
 # saves `log$result`.
-stale_fresh_r <- function(log, versions, update_status = 0L) {
+stale_fresh_r <- function(log, versions, update_status = 0L,
+                          installed = versions[[2L]]) {
   updated <- FALSE
   function(script, capture = FALSE) {
     code <- readLines(script)
@@ -1848,6 +1849,10 @@ stale_fresh_r <- function(log, versions, update_status = 0L) {
     }
     if (any(grepl("pak::pak(", code, fixed = TRUE))) {
       updated <<- update_status == 0L
+      if (updated) {
+        out <- parse(text = code[[1L]])[[1L]][[3L]]
+        writeLines(c("/home/u/R/library", installed), out)
+      }
       return(list(status = update_status, output = ""))
     }
     save_line <- grep("^saveRDS\\(", code, value = TRUE)
@@ -1892,6 +1897,61 @@ test_that("setup says main is older when the update worked but fell short", {
   expect_no_match(err, "Updating it there failed", fixed = TRUE)
   # Check, update, check again; no rerun.
   expect_length(log$scripts, 3L)
+})
+
+test_that("setup names a library that shadows the updated hvtiR", {
+  log <- new.env()
+  mine <- format(utils::packageVersion("hvtiR"))
+  local_mocked_bindings(
+    renv_state = function(...) "active",
+    run_outside_project = stale_fresh_r(
+      log, list("1.0.0", "1.0.0"), installed = mine
+    ),
+    open_project = function(root) stop("must not be reached")
+  )
+  withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
+  err <- tryCatch(setup("A study", 7L), error = conditionMessage)
+  expect_match(err, "/home/u/R/library", fixed = TRUE)
+  expect_match(err, "ahead of it", fixed = TRUE)
+  expect_no_match(err, "development build", fixed = TRUE)
+})
+
+# Evaluate update_lib_lines() with .libPaths() and the shared libraries
+# replaced, and return the library it picks.
+pick_update_lib <- function(paths, site) {
+  env <- new.env()
+  env$.libPaths <- function() paths
+  env$.Library.site <- site
+  env$.Library <- site
+  eval(parse(text = update_lib_lines()), env)
+  env$lib
+}
+
+test_that("the hvtiR update picks the user library over a shared one", {
+  tmp <- withr::local_tempdir()
+  user <- file.path(tmp, "user")
+  site <- file.path(tmp, "site")
+  dir.create(user)
+  dir.create(site)
+  # A writable first library that is not shared is used as it is.
+  expect_identical(pick_update_lib(c(user, site), site), user)
+  # A site library first, as when the user library was never created.
+  fresh <- file.path(tmp, "fresh-user")
+  withr::local_envvar(R_LIBS_USER = fresh)
+  expect_identical(pick_update_lib(site, site), fresh)
+  expect_true(dir.exists(fresh))
+  # A first library that cannot be written to, such as a missing one.
+  expect_identical(
+    pick_update_lib(c(file.path(tmp, "absent"), site), site), fresh
+  )
+})
+
+test_that("the hvtiR update stops when R_LIBS_USER names no library", {
+  site <- withr::local_tempdir()
+  for (value in c("NULL", "")) {
+    withr::local_envvar(R_LIBS_USER = value)
+    expect_error(pick_update_lib(site, site), "R_LIBS_USER", fixed = TRUE)
+  }
 })
 
 test_that("setup refuses when the fresh R's older hvtiR cannot be updated", {
