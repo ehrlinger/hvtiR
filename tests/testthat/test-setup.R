@@ -1837,7 +1837,8 @@ test_that("setup refuses when a fresh R cannot load hvtiR", {
 # A fresh R whose hvtiR is `versions[[1]]` until the update runs, then
 # `versions[[2]]`. The update script returns `update_status`; the relaunch
 # saves `log$result`.
-stale_fresh_r <- function(log, versions, update_status = 0L) {
+stale_fresh_r <- function(log, versions, update_status = 0L,
+                          installed = versions[[2L]]) {
   updated <- FALSE
   function(script, capture = FALSE) {
     code <- readLines(script)
@@ -1848,6 +1849,10 @@ stale_fresh_r <- function(log, versions, update_status = 0L) {
     }
     if (any(grepl("pak::pak(", code, fixed = TRUE))) {
       updated <<- update_status == 0L
+      if (updated) {
+        out <- parse(text = code[[1L]])[[1L]][[3L]]
+        writeLines(c("/home/u/R/library", installed), out)
+      }
       return(list(status = update_status, output = ""))
     }
     save_line <- grep("^saveRDS\\(", code, value = TRUE)
@@ -1870,10 +1875,83 @@ test_that("setup updates a fresh R's older hvtiR, then reruns", {
   expect_identical(setup("A study", 7L), list())
   # Check, update, check again, rerun.
   expect_length(log$scripts, 4L)
-  expect_match(
-    log$scripts[[2L]],
-    "pak::pak(\"ehrlinger/hvtiR\", lib = .libPaths()[1L]", fixed = TRUE
+  expect_true(any(grepl(
+    "pak::pak(\"ehrlinger/hvtiR\", lib = lib", log$scripts[[2L]], fixed = TRUE
+  )))
+  # A site, system or unwritable first library sends it to the user library.
+  expect_true(any(grepl("R_LIBS_USER", log$scripts[[2L]], fixed = TRUE)))
+})
+
+test_that("setup says main is older when the update worked but fell short", {
+  log <- new.env()
+  mine <- utils::packageVersion("hvtiR")
+  local_mocked_bindings(
+    renv_state = function(...) "active",
+    run_outside_project = stale_fresh_r(log, list("1.0.0", "1.0.1")),
+    open_project = function(root) stop("must not be reached")
   )
+  withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
+  err <- tryCatch(setup("A study", 7L), error = conditionMessage)
+  expect_match(err, "1.0.1", fixed = TRUE)
+  expect_match(err, "development build", fixed = TRUE)
+  expect_no_match(err, "Updating it there failed", fixed = TRUE)
+  # Check, update, check again; no rerun.
+  expect_length(log$scripts, 3L)
+})
+
+test_that("setup names a library that shadows the updated hvtiR", {
+  log <- new.env()
+  mine <- format(utils::packageVersion("hvtiR"))
+  local_mocked_bindings(
+    renv_state = function(...) "active",
+    run_outside_project = stale_fresh_r(
+      log, list("1.0.0", "1.0.0"), installed = mine
+    ),
+    open_project = function(root) stop("must not be reached")
+  )
+  withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
+  err <- tryCatch(setup("A study", 7L), error = conditionMessage)
+  expect_match(err, "/home/u/R/library", fixed = TRUE)
+  expect_match(err, "ahead of it", fixed = TRUE)
+  expect_no_match(err, "development build", fixed = TRUE)
+})
+
+# Evaluate update_lib_lines() with .libPaths() and the shared libraries
+# replaced, and return the library it picks.
+pick_update_lib <- function(paths, site) {
+  env <- new.env()
+  env$.libPaths <- function() paths
+  env$.Library.site <- site
+  env$.Library <- site
+  eval(parse(text = update_lib_lines()), env)
+  env$lib
+}
+
+test_that("the hvtiR update picks the user library over a shared one", {
+  tmp <- withr::local_tempdir()
+  user <- file.path(tmp, "user")
+  site <- file.path(tmp, "site")
+  dir.create(user)
+  dir.create(site)
+  # A writable first library that is not shared is used as it is.
+  expect_identical(pick_update_lib(c(user, site), site), user)
+  # A site library first, as when the user library was never created.
+  fresh <- file.path(tmp, "fresh-user")
+  withr::local_envvar(R_LIBS_USER = fresh)
+  expect_identical(pick_update_lib(site, site), fresh)
+  expect_true(dir.exists(fresh))
+  # A first library that cannot be written to, such as a missing one.
+  expect_identical(
+    pick_update_lib(c(file.path(tmp, "absent"), site), site), fresh
+  )
+})
+
+test_that("the hvtiR update stops when R_LIBS_USER names no library", {
+  site <- withr::local_tempdir()
+  for (value in c("NULL", "")) {
+    withr::local_envvar(R_LIBS_USER = value)
+    expect_error(pick_update_lib(site, site), "R_LIBS_USER", fixed = TRUE)
+  }
 })
 
 test_that("setup refuses when the fresh R's older hvtiR cannot be updated", {
@@ -3566,4 +3644,45 @@ test_that("raise_suggested_floors leaves == and < requirements alone", {
     pak_install_lib = function(...) stop("must not be reached")
   )
   expect_identical(raise_suggested_floors(lib, "hvtiRa"), character())
+})
+
+test_that("pin_textshaping clears pak's staging after a failed install", {
+  lib <- withr::local_tempdir()
+  local_mocked_bindings(
+    harfbuzz_version = function() package_version("1.7.5"),
+    pak_install_lib = function(specs, lib, repos = NULL) {
+      dir.create(file.path(lib, "_cache"))
+      stop("no compiler")
+    }
+  )
+  expect_false(suppressMessages(pin_textshaping(lib)))
+  expect_false(dir.exists(file.path(lib, "_cache")))
+})
+
+test_that("pin_textshaping is quiet once the study holds the pinned pair", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "ragg", "1.3.3")
+  fake_pkg(lib, "textshaping", "0.4.1")
+  local_mocked_bindings(
+    harfbuzz_version = function() package_version("1.7.5"),
+    pak_install_lib = function(...) stop("must not be reached")
+  )
+  expect_silent(res <- pin_textshaping(lib, locked = c("ragg", "textshaping")))
+  expect_false(res)
+})
+
+test_that("harfbuzz_version is NULL off Linux", {
+  local_mocked_bindings(sys_name = function() "Darwin")
+  expect_null(harfbuzz_version())
+})
+
+test_that("clear_pak_staging leaves a _cache that is a package", {
+  lib <- withr::local_tempdir()
+  fake_pkg(lib, "_cache", "1.0")
+  clear_pak_staging(lib)
+  expect_true(dir.exists(file.path(lib, "_cache")))
+  unlink(file.path(lib, "_cache"), recursive = TRUE)
+  dir.create(file.path(lib, "_cache"))
+  clear_pak_staging(lib)
+  expect_false(dir.exists(file.path(lib, "_cache")))
 })

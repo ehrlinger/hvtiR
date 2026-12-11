@@ -112,8 +112,9 @@ be listed as before.
 Close any open project first. `setup()` relaunches itself in a fresh R outside
 the project, and that R loads hvtiR from your user or site library, not the
 study's. If the copy there is older than the one in your session, `setup()`
-stops and names both versions. Update it with `pak::pak("ehrlinger/hvtiR")`
-from a session outside any project, and restart R.
+updates it there first, through the same R. It stops and names both versions
+only when that update fails, or when a library ahead of yours on that R's path,
+such as one `R_LIBS` names, still holds an older copy.
 
 Then set up the new subfolder:
 
@@ -279,20 +280,23 @@ tooling, John Ehrlinger, so the misfiled checkpoint is on record.
 
 **`setup()` fails with `unused argument (workspace_prefs = FALSE)`.** Your
 session's hvtiR is too old to have the check described in step 4, and the fresh
-R it launched loaded an older one still. Update the user or site library's copy with `pak::pak("ehrlinger/hvtiR")` from
-a session outside any project, restart R and run `setup()` again.
+R it launched loaded an older one still. Update the copy in your session with
+`renv::install("ehrlinger/hvtiR")`, restart R and run `setup()` again; from
+then on `setup()` updates the fresh R's copy itself. Running
+`pak::pak("ehrlinger/hvtiR")` from a shell can go through a site `Rscript`
+wrapper to another R, and the copy the check reads stays old.
 
 **`textshaping` does not compile on lri.** Version 1.1.0 does not build against
 RHEL 8's harfbuzz ([r-lib/textshaping#85](https://github.com/r-lib/textshaping/issues/85)).
-A study installing from Package Manager's Linux binaries does not meet this; one
-installing from source does. Pin 1.0.5, then rebuild ragg and flextable
-against it:
+`setup()` pins `ragg` 1.3.3 and `textshaping` 0.4.1 itself when the study has
+neither. A study that already has one is left alone; pin the pair by hand,
+together, because current `ragg` needs a newer `textshaping`, then run `setup()`
+again:
 
 ```r
 root <- "<parent>/<new>"
 lib <- renv::paths$library(project = root)
-renv::install("textshaping@1.0.5", library = lib, project = root)
-renv::install(c("ragg", "flextable"), library = lib, project = root)
+renv::install(c("ragg@1.3.3", "textshaping@0.4.1"), library = lib, project = root)
 ```
 
 **A moved result matches no patients.** It was made with the old study's ID key.
