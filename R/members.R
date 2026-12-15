@@ -64,6 +64,6 @@ member_deps <- function() {
   list(
     hvtiRdatabuild = "hvtiRutilities",
     hvtiRlifetables = "TemporalHazard",
-    hvtiRtemplates = "hvtiRutilities"
+    hvtiRtemplates = c("hvtiRutilities", "TemporalHazard")
   )
 }

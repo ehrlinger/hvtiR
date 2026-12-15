@@ -322,7 +322,7 @@ test_that("expand_targets pulls in an in-family dependency", {
   )
   expect_identical(
     expand_targets("hvtiRtemplates"),
-    c("hvtiRutilities", "hvtiRtemplates")
+    c("hvtiRutilities", "hvtiRtemplates", "TemporalHazard")
   )
 })
 
