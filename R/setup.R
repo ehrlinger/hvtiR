@@ -68,7 +68,10 @@ UTILITIES_FLOOR <- "1.5.22"
 utilities_fn <- function(name) {
   version <- installed_version("hvtiRutilities")
   if (is.na(version) || package_version(version) < UTILITIES_FLOOR) {
-    install_members(expand_targets("hvtiRutilities"), command = "setup()")
+    install_members(
+      expand_targets("hvtiRutilities"),
+      command = "setup()", pin = FALSE
+    )
   }
   getExportedValue("hvtiRutilities", name)
 }
@@ -1147,9 +1150,11 @@ clear_pak_staging <- function(lib) {
 #' @param lib The study's library.
 #' @param repos As for [pak_install_lib()].
 #' @param locked Packages the lockfile records or healing left out.
+#' @param command The command to run again after pinning by hand.
 #' @return `TRUE` when the pins were installed, invisibly.
 #' @noRd
-pin_textshaping <- function(lib, repos = NULL, locked = character()) {
+pin_textshaping <- function(lib, repos = NULL, locked = character(),
+                            command = "setup()") {
   hb <- harfbuzz_version()
   if (is.null(hb) || hb >= harfbuzz_math) return(invisible(FALSE))
   pair <- c("ragg", "textshaping")
@@ -1168,7 +1173,7 @@ pin_textshaping <- function(lib, repos = NULL, locked = character()) {
       "study already has or locks ragg or textshaping, so they are left as",
       "they are. If textshaping fails to build, run",
       "{.code renv::install(c(\"ragg@1.3.3\", \"textshaping@0.4.1\"),",
-      "library = {deparse1(lib)})} and then {.fn setup} again."
+      "library = {deparse1(lib)})} and then {.code {command}} again."
     ))
     return(invisible(FALSE))
   }

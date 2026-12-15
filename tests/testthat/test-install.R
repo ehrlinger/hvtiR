@@ -672,3 +672,57 @@ test_that("a failed update diagnoses only the members sent to pak", {
     class = "hvtiR_unmet_floor"
   )
 })
+
+test_that("install_members pins ragg and textshaping first, as locked", {
+  project <- withr::local_tempdir()
+  writeLines(c(
+    "{", '  "Packages": {', '    "ragg": {', '      "Package": "ragg",',
+    '      "Version": "1.2.0"', "    }", "  }", "}"
+  ), file.path(project, "renv.lock"))
+  withr::local_envvar(RENV_PROJECT = project)
+  seen <- list()
+  local_mocked_bindings(
+    pin_textshaping = function(lib, repos = NULL, locked = character(),
+                               command = "setup()") {
+      seen[[length(seen) + 1L]] <<- list(step = "pin", lib = lib,
+                                         locked = locked, command = command)
+      invisible(FALSE)
+    },
+    pak_install = function(specs) {
+      seen[[length(seen) + 1L]] <<- list(step = "pak")
+      invisible(specs)
+    }
+  )
+  suppressMessages(install_members("hvtiRutilities"))
+  expect_identical(vapply(seen, `[[`, "", "step"), c("pin", "pak"))
+  expect_identical(seen[[1L]]$lib, .libPaths()[1L])
+  expect_identical(seen[[1L]]$locked, "ragg")
+  expect_identical(seen[[1L]]$command, "hvtiR::install()")
+})
+
+test_that("install_members skips the pin when told to, or when it refuses", {
+  local_mocked_bindings(
+    pin_textshaping = function(...) stop("must not be reached"),
+    pak_install = function(specs) invisible(specs)
+  )
+  expect_no_error(
+    suppressMessages(install_members("hvtiRutilities", pin = FALSE))
+  )
+  local_mocked_bindings(
+    check_loaded = function(targets, loaded = loadedNamespaces()) {
+      "hvtiRutilities"
+    }
+  )
+  expect_error(install_members("hvtiRutilities"), "already loaded")
+})
+
+test_that("pin_textshaping's hand-pin message names the command to rerun", {
+  lib <- withr::local_tempdir()
+  dir.create(file.path(lib, "ragg"))
+  local_mocked_bindings(harfbuzz_version = function() package_version("1.7.5"))
+  msg <- capture.output(
+    pin_textshaping(lib, command = "hvtiR::update()"),
+    type = "message"
+  )
+  expect_match(paste(msg, collapse = " "), "hvtiR::update\\(\\)`? again")
+})

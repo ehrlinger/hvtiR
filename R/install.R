@@ -182,12 +182,16 @@ expand_targets <- function(packages,
 #'
 #' @param packages Character vector of member package names.
 #' @param force Bypass the loaded-namespace guard.
+#' @param pin Install the ragg and textshaping pair [pin_textshaping()] names
+#'   first, when the system harfbuzz is too old. `FALSE` for `setup()`'s
+#'   bootstrap, which pins in the study itself.
 #' @return The character vector of specs passed to pak, invisibly.
 #' @noRd
 install_members <- function(packages,
                             force = FALSE,
                             loaded_action = c("error", "warning"),
-                            command = "install()") {
+                            command = "install()",
+                            pin = TRUE) {
   loaded_action <- match.arg(loaded_action)
 
   if (length(packages) == 0L) {
@@ -225,6 +229,23 @@ install_members <- function(packages,
     }
 
     cli::cli_abort(condition)
+  }
+
+  # On a harfbuzz too old for textshaping 1.1.0 (RHEL 8), install the pair
+  # setup() pins before the members, which would otherwise pull the current
+  # ragg and textshaping and fail to compile them.
+  if (pin) {
+    project <- Sys.getenv("RENV_PROJECT", "")
+    pair <- c("ragg", "textshaping")
+    locked <- if (nzchar(project)) {
+      pair[!is.na(locked_versions(pair, project))]
+    } else {
+      character()
+    }
+    pin_textshaping(
+      session_library(),
+      locked = locked, command = paste0("hvtiR::", command)
+    )
   }
 
   specs <- build_specs(members(), packages)
