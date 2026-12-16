@@ -10,3 +10,5 @@
   `TemporalHazard` (>= 1.4.1) added; `hvtiRtemplates` Suggests
   `TemporalHazard` (>= 1.4.1) removed. `family-floors.csv` ships in the
   package and records the version floors members declare on one another.
+* `TemporalHazard` is no longer marked as ahead of CRAN in the catalog: CRAN
+  now carries 1.4.2, the version on `main`.
