@@ -62,6 +62,12 @@ until you do. On Windows it cannot, so there \code{update()} warns and installs
 nothing; restart R and run \code{update()} before those packages attach. The
 returned empty character vector carries a \code{blocked} attribute listing the
 loaded members, so callers can distinguish this from an up-to-date result.
+
+On Linux with a system harfbuzz older than 2.5.0, such as RHEL 8's, it
+first installs \code{ragg} 1.3.3 and \code{textshaping} 0.4.1, the newest pair that
+compiles there, as \code{\link[=setup]{setup()}} does. A study that already has or locks
+either package keeps it, and the message names the \code{renv::install()} call
+that pins them by hand.
 }
 \examples{
 \dontrun{
