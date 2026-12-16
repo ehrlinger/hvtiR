@@ -258,15 +258,19 @@ way around. GitHub `main` is therefore the leading release source, while
 CRAN is a downstream republication for members that are published there.
 
 One consequence is worth knowing: because `ggRandomForests` came from
-GitHub, a later
-[`update.packages()`](https://rdrr.io/r/utils/update.packages.html) can
-quietly downgrade it to the CRAN version. If a version looks wrong, run
+GitHub, a later `install.packages("ggRandomForests")`, or another tool
+that installs it from CRAN, replaces it with the CRAN version, even an
+older one.
+[`update.packages()`](https://rdrr.io/r/utils/update.packages.html) does
+not, since it only moves to a higher version. If a version looks wrong,
+run
 [`hvtiR::status()`](https://ehrlinger.github.io/hvtiR/reference/status.md).
 
 The same replacement can happen to `TemporalHazard`, and there it may
 not be harmless. `hvtiRlifetables` requires `TemporalHazard (>= 1.2.0)`
-in its `Imports:` field, a requirement R enforces when the namespace
-loads. If a CRAN downgrade no longer satisfies that requirement,
-`hvtiRlifetables` will not load until
+in its `Imports:` field, and `hvtiRtemplates` requires
+`TemporalHazard (>= 1.4.1)` in its own from 1.7.6, requirements R
+enforces when the namespace loads. If a CRAN downgrade no longer
+satisfies one, that package will not load until
 [`hvtiR::update()`](https://ehrlinger.github.io/hvtiR/reference/update.md)
 puts the GitHub release back.

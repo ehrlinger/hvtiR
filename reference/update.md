@@ -77,6 +77,15 @@ attach. The returned empty character vector carries a `blocked`
 attribute listing the loaded members, so callers can distinguish this
 from an up-to-date result.
 
+On Linux with a system harfbuzz older than 2.5.0, such as RHEL 8's, it
+first installs `ragg` 1.3.3 and `textshaping` 0.4.1, the newest pair
+that compiles there, as
+[`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) does.
+A study that already has or locks either package keeps it, and the
+message names the
+[`renv::install()`](https://rstudio.github.io/renv/reference/install.html)
+call that pins them by hand.
+
 ## Examples
 
 ``` r

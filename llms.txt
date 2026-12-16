@@ -192,12 +192,16 @@ land first. CRAN is a downstream republication for members that are
 published there.
 
 A later
-[`update.packages()`](https://rdrr.io/r/utils/update.packages.html) can
-replace a GitHub installation with an older CRAN release. This matters
-especially for `TemporalHazard`: `hvtiRlifetables` declares
-`Imports: TemporalHazard (>= 1.2.0)`, and R enforces that requirement at
-namespace load. If a CRAN downgrade no longer satisfies it,
-`hvtiRlifetables` will not load.
+[`install.packages()`](https://rdrr.io/r/utils/install.packages.html) of
+a member, or another tool that installs it from CRAN, replaces the
+GitHub installation with the CRAN release, even an older one.
+([`update.packages()`](https://rdrr.io/r/utils/update.packages.html)
+does not: it only moves to a higher version.) This matters especially
+for `TemporalHazard`: `hvtiRlifetables` declares
+`Imports: TemporalHazard (>= 1.2.0)` and `hvtiRtemplates`, from 1.7.6,
+`Imports: TemporalHazard (>= 1.4.1)`, and R enforces those requirements
+at namespace load. If a CRAN downgrade no longer satisfies one, that
+package will not load.
 [`hvtiR::status()`](https://ehrlinger.github.io/hvtiR/reference/status.md)
 will show `TemporalHazard` as `stale`, and
 [`hvtiR::update()`](https://ehrlinger.github.io/hvtiR/reference/update.md)

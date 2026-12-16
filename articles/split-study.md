@@ -308,11 +308,13 @@ the copy the check reads stays old.
 **`textshaping` does not compile on lri.** Version 1.1.0 does not build
 against RHEL 8’s harfbuzz
 ([r-lib/textshaping#85](https://github.com/r-lib/textshaping/issues/85)).
-[`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) pins
-`ragg` 1.3.3 and `textshaping` 0.4.1 itself when the study has neither.
-A study that already has one is left alone; pin the pair by hand,
-together, because current `ragg` needs a newer `textshaping`, then run
-[`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md) again:
+[`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md),
+[`install()`](https://ehrlinger.github.io/hvtiR/reference/install.md)
+and [`update()`](https://ehrlinger.github.io/hvtiR/reference/update.md)
+pin `ragg` 1.3.3 and `textshaping` 0.4.1 themselves when the study has
+neither. A study that already has or locks one is left alone; pin the
+pair by hand, together, because current `ragg` needs a newer
+`textshaping`, then run the command again:
 
 ``` r
 
