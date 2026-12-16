@@ -1,5 +1,47 @@
 Package: hvtiR
-Version: 1.3.14
+Version: 1.3.15
+
+# hvtiR 1.3.15
+
+* Catalog versions refreshed from `main`: `hvtiRtemplates` dev 1.7.4 to
+  1.7.5. The catalog ships in the package and is published as
+  `members.json`, so its recorded versions are content rather than
+  bookkeeping.
+
+* An update that installs `hvtiRtemplates` now brings `TemporalHazard` with it, since `hvtiRtemplates` imports it from 1.7.6 on, so pak never looks for it on CRAN.
+
+* `install()` and `update()` install `ragg` 1.3.3 and `textshaping` 0.4.1
+  before the family on Linux with a system harfbuzz older than 2.5.0, such
+  as RHEL 8's 1.7.5, as `setup()` has since 1.3.14. Until now only `setup()`
+  pinned them, so `install()` in a study on lri tried to compile
+  `textshaping` 1.1.0 and failed (r-lib/textshaping#85). A study that
+  already has or locks either package keeps it; the message then names the
+  `renv::install()` call that pins them and the command to run again.
+
+* Catalog versions refreshed from CRAN and `main`: `TemporalHazard` CRAN
+  1.4.0 to 1.4.2; `TemporalHazard` dev 1.4.1 to 1.4.2; `ggBoostedTrees` dev
+  0.10.4 to 0.10.5; `hvtiPlotR` dev 2.8.28 to 2.8.29; `hvtiRdatabuild` dev
+  0.3.8 to 0.3.9; `hvtiRtemplates` dev 1.7.5 to 1.7.6; `hvtiRutilities` dev
+  1.5.32 to 1.5.33. The catalog ships in the package and is published as
+  `members.json`, so its recorded versions are content rather than
+  bookkeeping.
+
+* Family floors refreshed from `main`: `hvtiRtemplates` Imports
+  `TemporalHazard` (>= 1.4.1) added; `hvtiRtemplates` Suggests
+  `TemporalHazard` (>= 1.4.1) removed. `family-floors.csv` ships in the
+  package and records the version floors members declare on one another.
+
+* `TemporalHazard` is no longer marked as ahead of CRAN in the catalog: CRAN
+  now carries 1.4.2, the version on `main`.
+
+* Documentation brought up to date with this release. The README and the
+  "hvtiR" vignette now say that `hvtiRtemplates` imports
+  `TemporalHazard (>= 1.4.1)` from 1.7.6, as `hvtiRlifetables` imports
+  `TemporalHazard (>= 1.2.0)`, and that it is `install.packages()` from CRAN,
+  not `update.packages()`, that can replace a GitHub installation with an
+  older release. The help for `install()` and `update()`, and the "Split a
+  study" vignette, now say that both pin `ragg` and `textshaping` on an old
+  system harfbuzz, such as lri's, as `setup()` does.
 
 # hvtiR 1.3.14
 
