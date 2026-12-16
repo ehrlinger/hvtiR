@@ -172,9 +172,8 @@ expand_targets <- function(packages,
 #'
 #' Every spec goes to [pak::pak()] in one call. This is a correctness
 #' requirement, not an optimisation: `hvtiRlifetables` imports
-#' `TemporalHazard (>= 1.2.0)` and `hvtiRtemplates` `TemporalHazard (>= 1.4.1)`
-#' without a `Remotes:` line, so resolving either on its own sends pak to CRAN
-#' and the requirement fails. Passing every spec at
+#' `TemporalHazard (>= 1.2.0)` without a `Remotes:` line, so resolving it on
+#' its own sends pak to CRAN and the requirement fails. Passing every spec at
 #' once co-resolves `ehrlinger/TemporalHazard` and satisfies the import.
 #'
 #' When pak cannot solve because a dependency floor is newer than the
