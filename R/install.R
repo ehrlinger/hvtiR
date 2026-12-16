@@ -170,11 +170,10 @@ expand_targets <- function(packages,
 
 #' Install a set of members
 #'
-#' Every spec goes to [pak::pak()] in one call. This is a correctness
-#' requirement, not an optimisation: `hvtiRlifetables` imports
-#' `TemporalHazard (>= 1.2.0)` without a `Remotes:` line, so resolving it on
-#' its own sends pak to CRAN and the requirement fails. Passing every spec at
-#' once co-resolves `ehrlinger/TemporalHazard` and satisfies the import.
+#' Every spec goes to [pak::pak()] in one call, so pak solves the members
+#' and the dependencies they share, such as `TemporalHazard`, which
+#' `hvtiRlifetables` and `hvtiRtemplates` both import, together and against
+#' one another's GitHub `main`.
 #'
 #' When pak cannot solve because a dependency floor is newer than the
 #' repositories offer, `explain_install_failure()` names the floor and the
@@ -470,6 +469,12 @@ warn_shared_cache <- function() {
 #' family releases land first. CRAN is a downstream republication for members
 #' that are published there.
 #'
+#' On Linux with a system harfbuzz older than 2.5.0, such as RHEL 8's, it
+#' first installs `ragg` 1.3.3 and `textshaping` 0.4.1, the newest pair that
+#' compiles there, as [hvtiR::setup()] does. A study that already has or locks
+#' either package keeps it, and the message names the `renv::install()` call
+#' that pins them by hand.
+#'
 #' @param personal Install into this session's library even when it is not a
 #'   study's, such as your personal library. `FALSE` by default, so an
 #'   install outside a study project stops instead.
@@ -648,6 +653,12 @@ not_in_project_lines <- function() {
 #' nothing; restart R and run `update()` before those packages attach. The
 #' returned empty character vector carries a `blocked` attribute listing the
 #' loaded members, so callers can distinguish this from an up-to-date result.
+#'
+#' On Linux with a system harfbuzz older than 2.5.0, such as RHEL 8's, it
+#' first installs `ragg` 1.3.3 and `textshaping` 0.4.1, the newest pair that
+#' compiles there, as [hvtiR::setup()] does. A study that already has or locks
+#' either package keeps it, and the message names the `renv::install()` call
+#' that pins them by hand.
 #'
 #' @param force Bypass the loaded-namespace guard. `TRUE` by default except
 #'   on Windows, where overwriting a loaded package leaves a broken library.

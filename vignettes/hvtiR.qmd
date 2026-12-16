@@ -233,7 +233,9 @@ around. GitHub `main` is therefore the leading release source, while CRAN is a
 downstream republication for members that are published there.
 
 One consequence is worth knowing: because `ggRandomForests` came from GitHub, a
-later `update.packages()` can quietly downgrade it to the CRAN version. If a
+later `install.packages("ggRandomForests")`, or another tool that installs it
+from CRAN, replaces it with the CRAN version, even an older one.
+`update.packages()` does not, since it only moves to a higher version. If a
 version looks wrong, run `hvtiR::status()`.
 
 The same replacement can happen to `TemporalHazard`, and there it may not be

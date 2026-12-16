@@ -166,8 +166,10 @@ Members install from GitHub `main` because that is where family releases land
 first. CRAN is a downstream republication for members that are published
 there.
 
-A later `update.packages()` can replace a GitHub installation with an older
-CRAN release. This matters especially for `TemporalHazard`:
+A later `install.packages()` of a member, or another tool that installs it
+from CRAN, replaces the GitHub installation with the CRAN release, even an
+older one. (`update.packages()` does not: it only moves to a higher version.)
+This matters especially for `TemporalHazard`:
 `hvtiRlifetables` declares `Imports: TemporalHazard (>= 1.2.0)` and
 `hvtiRtemplates`, from 1.7.6, `Imports: TemporalHazard (>= 1.4.1)`, and R
 enforces those requirements at namespace load. If a CRAN downgrade no longer
