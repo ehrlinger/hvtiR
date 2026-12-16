@@ -238,6 +238,7 @@ version looks wrong, run `hvtiR::status()`.
 
 The same replacement can happen to `TemporalHazard`, and there it may not be
 harmless. `hvtiRlifetables` requires `TemporalHazard (>= 1.2.0)` in its
-`Imports:` field, a requirement R enforces when the namespace loads. If a CRAN
-downgrade no longer satisfies that requirement, `hvtiRlifetables` will not
-load until `hvtiR::update()` puts the GitHub release back.
+`Imports:` field, and `hvtiRtemplates` requires `TemporalHazard (>= 1.4.1)` in
+its own from 1.7.6, requirements R enforces when the namespace loads. If a CRAN
+downgrade no longer satisfies one, that package will not load until
+`hvtiR::update()` puts the GitHub release back.
