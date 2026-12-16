@@ -145,6 +145,13 @@ green PR as broader assurance than it gives.
   installed release, as its `AGENTS.md` describes: the gallery is built
   by hand, and on 2026-10-15 it was found a week behind. See
   `dev/specs/2026-10-12-family-version-coherence-design.md`.
+- **A file this package copies into a study for the analyst to edit
+  carries a stamp:** the package, its version and the sha256 of the text
+  copied, as `hvtiRtemplates`’ jobs do
+  (`<!-- hvtiRtemplates: <template> <version> sha256:<hash> -->`). Keep
+  every text the package has shipped, so an upgrade can find the base an
+  analyst started from. Code called at render time needs no stamp:
+  `renv.lock` and the run record keep the installed commit.
 
 ## Gotchas
 
