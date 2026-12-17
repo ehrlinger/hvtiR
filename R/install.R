@@ -577,7 +577,11 @@ require_study_library <- function(command,
     i = open_project_hint(study, candidate),
     if (is.null(study) && is.null(candidate)) {
       c(i = "A new study starts with {.fn hvtiR::setup}.")
-    }
+    },
+    i = paste0(
+      "Developing a family package, not a study? {.code hvtiR::", command,
+      "(personal = TRUE)} installs into your personal library."
+    )
   ))
 }
 

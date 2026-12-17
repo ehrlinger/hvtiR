@@ -1,0 +1,2 @@
+* When `install()` or `update()` stops because the session is not in a study project, the message now also names
+  `personal = TRUE`, the way to install into your personal library when developing a family package.

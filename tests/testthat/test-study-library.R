@@ -178,3 +178,18 @@ test_that("update(personal = TRUE) gets past the guard outside a study", {
   expect_error(update(personal = TRUE), "status\\(\\) ran")
   expect_error(update(personal = "yes"), "personal")
 })
+
+test_that("the refusal names personal = TRUE for package development", {
+  msg <- tryCatch(
+    require_study_library("install", project = "", library = "/home/u/R",
+                          study = NULL, candidate = NULL),
+    error = conditionMessage
+  )
+  expect_match(msg, "hvtiR::install(personal = TRUE)", fixed = TRUE)
+  msg <- tryCatch(
+    require_study_library("update", project = withr::local_tempdir(),
+                          library = "/home/u/R"),
+    error = conditionMessage
+  )
+  expect_match(msg, "hvtiR::update(personal = TRUE)", fixed = TRUE)
+})
