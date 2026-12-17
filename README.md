@@ -30,8 +30,12 @@ pak::pak("ehrlinger/hvtiR")
 ```
 
 Then, in a study's project or another renv project, install every member.
-hvtiR installs only into a project's library, never your personal one, so
-outside a project this stops and says which `.Rproj` to open:
+By default hvtiR installs only into an active renv project's library: the
+project must be open and its renv library first on `.libPaths()`. Otherwise
+this stops and says what to do, which is to open the study's `.Rproj` or, for a
+study with no renv library yet, to run `hvtiR::setup()` there. For package
+development, `personal = TRUE` installs into the first library on
+`.libPaths()` instead; the message names it:
 
 ```r
 hvtiR::install()

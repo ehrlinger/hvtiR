@@ -459,9 +459,11 @@ sets the descriptive templates beside the `tp.dc.*` jobs they replace.
 
 ## Try the family without a study {#scratch}
 
-`install()` and `update()` refuse to install into your personal library, and
-they say so. They accept any renv project, though, so to test the family, or a
-package branch against it, without touching a study, make a scratch project:
+Outside a project, `install()` and `update()` refuse, and they say so. Their
+`personal = TRUE` installs into the first library on `.libPaths()`, for package
+development. They accept any renv project, though, so to test the family, or a
+package branch against it, without touching a study or that library, make a
+scratch project:
 
 ```r
 dir <- file.path(
