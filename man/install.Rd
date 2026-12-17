@@ -47,11 +47,11 @@ renv::install(c("pak", "ehrlinger/hvtiR"))
 hvtiR::install()
 }\if{html}{\out{</div>}}
 
-To install into your personal library on purpose, on a machine with no
-study, pass \code{personal = TRUE}. It installs the same thing: every member
-from GitHub \code{main}. Never use it for study work: a study's lockfile does
-not see your personal library, so its next snapshot cannot record what
-the analysis ran on.
+To install outside a study on purpose, on a machine with no study, pass
+\code{personal = TRUE}. It installs into this session's library, the first on
+\code{.libPaths()}, and installs the same thing: every member from GitHub
+\code{main}. Never use it for study work: a study's lockfile does not see that
+library, so its next snapshot cannot record what the analysis ran on.
 
 Members are installed from GitHub rather than CRAN because GitHub is where
 family releases land first. CRAN is a downstream republication for members

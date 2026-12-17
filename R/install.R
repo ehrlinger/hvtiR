@@ -459,11 +459,11 @@ warn_shared_cache <- function() {
 #' hvtiR::install()
 #' ```
 #'
-#' To install into your personal library on purpose, on a machine with no
-#' study, pass `personal = TRUE`. It installs the same thing: every member
-#' from GitHub `main`. Never use it for study work: a study's lockfile does
-#' not see your personal library, so its next snapshot cannot record what
-#' the analysis ran on.
+#' To install outside a study on purpose, on a machine with no study, pass
+#' `personal = TRUE`. It installs into this session's library, the first on
+#' `.libPaths()`, and installs the same thing: every member from GitHub
+#' `main`. Never use it for study work: a study's lockfile does not see that
+#' library, so its next snapshot cannot record what the analysis ran on.
 #'
 #' Members are installed from GitHub rather than CRAN because GitHub is where
 #' family releases land first. CRAN is a downstream republication for members
@@ -571,7 +571,8 @@ require_study_library <- function(command,
   cli::cli_abort(c(
     paste0(
       "This session is not in a study project, so {.fn ", command, "} would ",
-      "install into your personal library, {.file {library}}. hvtiR installs ",
+      "install into {.file {library}}, the first library on ",
+      "{.code .libPaths()}, not a study's. hvtiR installs ",
       "only into a study's library."
     ),
     i = open_project_hint(study, candidate),
@@ -618,8 +619,8 @@ require_target_library <- function(command, personal) {
 not_in_project_lines <- function() {
   cli::cli_fmt({
     cli::cli_alert_danger(paste(
-      "Not in a study project: {.fn hvtiR::update} would install into your",
-      "personal library, so it stops."
+      "Not in a study project: {.fn hvtiR::update} would install into the",
+      "first library on {.code .libPaths()}, not a study's, so it stops."
     ))
     cli::cli_alert_info(open_project_hint())
   })
