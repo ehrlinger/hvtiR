@@ -56,7 +56,8 @@ class DescribeTests(unittest.TestCase):
         text = " ".join(nce.bullet(["`hvtiRtemplates` dev 1.7.6 to 1.7.7"]).split())
         self.assertNotIn("published as `members.json`, so its recorded", text)
         self.assertIn("`members.json`", text)
-        self.assertIn("no versions", text)
+        self.assertIn("no member versions", text)
+        self.assertIn("generated_from", text)
 
     def test_an_empty_catalog_is_rejected(self):
         with TemporaryDirectory() as t:
