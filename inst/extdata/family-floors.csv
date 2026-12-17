@@ -6,9 +6,9 @@ hvtiRlifetables,Imports,TemporalHazard,>=,1.2.0,1.4.2,TRUE
 hvtiRpropensity,Suggests,hvtiPlotR,,,2.8.29,
 hvtiRtemplates,Imports,TemporalHazard,>=,1.4.1,1.4.2,TRUE
 hvtiRtemplates,Imports,hvtiRutilities,>=,1.5.27,1.5.33,TRUE
-hvtiRtemplates,Suggests,ggBoostedTrees,>=,0.10.3,0.10.5,TRUE
-hvtiRtemplates,Suggests,ggRandomForests,>=,4.0.1,4.0.1,TRUE
-hvtiRtemplates,Suggests,hvtiPlotR,>=,2.8.26,2.8.29,TRUE
+hvtiRtemplates,Suggests,ggBoostedTrees,>=,0.10.3,0.10.6,TRUE
+hvtiRtemplates,Suggests,ggRandomForests,>=,4.0.1,4.1.0,TRUE
+hvtiRtemplates,Suggests,hvtiPlotR,>=,2.8.29,2.8.29,TRUE
 hvtiRtemplates,Suggests,hvtiRbootstrap,>=,0.9.8,0.9.8,TRUE
 hvtiRtemplates,Suggests,hvtiRdatabuild,>=,0.3.8,0.3.9,TRUE
 hvtiRtemplates,Suggests,hvtiRimputation,>=,0.1.6,0.1.6,TRUE
