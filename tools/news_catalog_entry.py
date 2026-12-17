@@ -12,7 +12,8 @@ hand-written NEWS commit before it could merge.
 The entry is warranted on merits, not written to appease a check.
 `catalog.csv` ships in the package, so a change to its recorded versions is
 content. `members.json`, which the CV, the profile README and the personal site
-render from, is built from it but carries no version columns.
+render from, is built from it but carries no member versions, only hvtiR's own
+in `generated_from`.
 
 What it does
 ------------
@@ -140,7 +141,8 @@ def bullet(moved: list[str]) -> str:
     text = (f"* {MARKER} from {' and '.join(sources)}: {body}. "
             f"The catalog ships in "
             f"the package, so its recorded versions are content rather than "
-            f"bookkeeping; `members.json`, built from it, carries no versions.")
+            f"bookkeeping; `members.json`, built from it, carries no member "
+            f"versions, only hvtiR's own in `generated_from`.")
     return textwrap.fill(text, width=76, subsequent_indent="  ",
                          break_on_hyphens=False)
 
