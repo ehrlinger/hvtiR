@@ -53,7 +53,7 @@ doctor(remote = FALSE)
 #> ── Members ──
 #> 
 #> hvtiR 1.3.15 - 12 members
-#> ✖ Not in a study project: `hvtiR::update()` would install into your personal library, so it stops.
+#> ✖ Not in a study project: `hvtiR::update()` would install into the first library on `.libPaths()`, not a study's, so it stops.
 #> ℹ Open the study's project: double-click its .Rproj file in the Files pane (or File > Open Project), then run it again.
 #> 
 #>   x hvtiRutilities   -          -          missing
