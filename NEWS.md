@@ -1,5 +1,31 @@
 Package: hvtiR
-Version: 1.3.15
+Version: 1.3.16
+
+# hvtiR 1.3.16
+
+* Catalog versions refreshed from `main`: `ggRandomForests` dev 4.0.1 to
+  4.1.0; `ggBoostedTrees` dev 0.10.5 to 0.10.6; `hvtiRtemplates` dev 1.7.6
+  to 1.7.7. The catalog ships in the package, so its recorded versions are
+  content rather than bookkeeping; `members.json`, built from it, carries no
+  versions.
+
+* Family floors refreshed from `main`: `hvtiRtemplates` Suggests `hvtiPlotR`
+  (>= 2.8.26) to (>= 2.8.29). `family-floors.csv` ships in the package and
+  records the version floors members declare on one another.
+
+* When `install()` or `update()` stops because the session is not in a study project, the message now also names
+  `personal = TRUE`, the way to install into the session's library, the first on `.libPaths()`, when developing a family
+  package. It names that library.
+
+* Outside a study, the refusal from `install()` and `update()`, the `status()` and `doctor()` line, and the
+  `install()` help no longer call the session's library "your personal library". They name it as the first library on
+  `.libPaths()`, which can be a shared one.
+
+* The README, the hvtiR vignette and "Start here" no longer say hvtiR never installs into your personal library: they
+  name `personal = TRUE`, which the refusal outside a project now names too, and say it installs into the first library
+  on `.libPaths()`, for package development and never for study work.
+  They also say the default needs an active renv project library, and that the refusal names the `.Rproj` to open or,
+  for a study with no renv library yet, `hvtiR::setup()`.
 
 # hvtiR 1.3.15
 
