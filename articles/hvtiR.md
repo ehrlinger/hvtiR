@@ -120,12 +120,19 @@ hvtiR::status(remote = FALSE)
 
 ## Installing and updating
 
-In a project with nothing installed yet, install everything. hvtiR
-installs only into a study’s library or another renv project’s, never
-your personal one: outside a project
+In a project with nothing installed yet, install everything. By default
+hvtiR installs only into an active renv project’s library, a study’s or
+another’s: the project must be open and its renv library first on
+[`.libPaths()`](https://rdrr.io/r/base/libPaths.html). Otherwise
 [`install()`](https://ehrlinger.github.io/hvtiR/reference/install.md)
 and [`update()`](https://ehrlinger.github.io/hvtiR/reference/update.md)
-stop and say which `.Rproj` to open.
+stop and say what to do, which is to open the study’s `.Rproj` or, for a
+study with no renv library yet, to run
+[`hvtiR::setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md)
+there. The message also names `personal = TRUE`, for package
+development, which installs into the first library on
+[`.libPaths()`](https://rdrr.io/r/base/libPaths.html). Never use it for
+study work.
 
 ``` r
 

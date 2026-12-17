@@ -517,11 +517,14 @@ sets the descriptive templates beside the `tp.dc.*` jobs they replace.
 
 ## Try the family without a study
 
+Outside a project,
 [`install()`](https://ehrlinger.github.io/hvtiR/reference/install.md)
 and [`update()`](https://ehrlinger.github.io/hvtiR/reference/update.md)
-refuse to install into your personal library, and they say so. They
-accept any renv project, though, so to test the family, or a package
-branch against it, without touching a study, make a scratch project:
+refuse, and they say so. Their `personal = TRUE` installs into the first
+library on [`.libPaths()`](https://rdrr.io/r/base/libPaths.html), for
+package development. They accept any renv project, though, so to test
+the family, or a package branch against it, without touching a study or
+that library, make a scratch project:
 
 ``` r
 

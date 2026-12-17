@@ -83,7 +83,7 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"ehrlinger/hvtiR"</span><span class="op">)</span></span></code></pre></div>
-<p>Then, in a study’s project or another renv project, install every member. hvtiR installs only into a project’s library, never your personal one, so outside a project this stops and says which <code>.Rproj</code> to open:</p>
+<p>Then, in a study’s project or another renv project, install every member. By default hvtiR installs only into an active renv project’s library: the project must be open and its renv library first on <code><a href="https://rdrr.io/r/base/libPaths.html" class="external-link">.libPaths()</a></code>. Otherwise this stops and says what to do, which is to open the study’s <code>.Rproj</code> or, for a study with no renv library yet, to run <code><a href="reference/setup.html">hvtiR::setup()</a></code> there. For package development, <code>personal = TRUE</code> installs into the first library on <code><a href="https://rdrr.io/r/base/libPaths.html" class="external-link">.libPaths()</a></code> instead; the message names it:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">hvtiR</span><span class="fu">::</span><span class="fu"><a href="reference/install.html">install</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
