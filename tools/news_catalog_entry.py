@@ -10,9 +10,9 @@ could not satisfy either on its own, so every such refresh needed a
 hand-written NEWS commit before it could merge.
 
 The entry is warranted on merits, not written to appease a check.
-`catalog.csv` ships in the package and is published as `members.json`, which
-the CV, the profile README and the personal site all render from. A change to
-its recorded versions is content.
+`catalog.csv` ships in the package, so a change to its recorded versions is
+content. `members.json`, which the CV, the profile README and the personal site
+render from, is built from it but carries no version columns.
 
 What it does
 ------------
@@ -139,8 +139,8 @@ def bullet(moved: list[str]) -> str:
                if any(kind in phrase for phrase in moved)]
     text = (f"* {MARKER} from {' and '.join(sources)}: {body}. "
             f"The catalog ships in "
-            f"the package and is published as `members.json`, so its recorded "
-            f"versions are content rather than bookkeeping.")
+            f"the package, so its recorded versions are content rather than "
+            f"bookkeeping; `members.json`, built from it, carries no versions.")
     return textwrap.fill(text, width=76, subsequent_indent="  ",
                          break_on_hyphens=False)
 

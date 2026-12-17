@@ -50,6 +50,14 @@ class DescribeTests(unittest.TestCase):
                           ("hvtiRimputation", "", "0.1.0"))
             self.assertEqual(nce.describe(a, b), [])
 
+    def test_the_note_does_not_say_members_json_carries_versions(self):
+        # catalog_to_json.py exports no version column, so members.json
+        # publishes the members but none of the versions this note reports.
+        text = " ".join(nce.bullet(["`hvtiRtemplates` dev 1.7.6 to 1.7.7"]).split())
+        self.assertNotIn("published as `members.json`, so its recorded", text)
+        self.assertIn("`members.json`", text)
+        self.assertIn("no versions", text)
+
     def test_an_empty_catalog_is_rejected(self):
         with TemporaryDirectory() as t:
             p = Path(t) / "e.csv"; p.write_text(HEAD)
