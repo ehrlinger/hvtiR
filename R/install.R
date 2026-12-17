@@ -580,7 +580,8 @@ require_study_library <- function(command,
     },
     i = paste0(
       "Developing a family package, not a study? {.code hvtiR::", command,
-      "(personal = TRUE)} installs into your personal library."
+      "(personal = TRUE)} installs into {.file {library}}, ",
+      "the first library on {.code .libPaths()}."
     )
   ))
 }

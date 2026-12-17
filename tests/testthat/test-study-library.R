@@ -186,6 +186,9 @@ test_that("the refusal names personal = TRUE for package development", {
     error = conditionMessage
   )
   expect_match(msg, "hvtiR::install(personal = TRUE)", fixed = TRUE)
+  # It installs into the session library, the first on .libPaths(), which can be a shared one: name it.
+  expect_match(gsub("\\s+", " ", msg), "(personal = TRUE)` installs into '/home/u/R'", fixed = TRUE)
+  expect_no_match(msg, "(personal = TRUE)` installs into your personal library", fixed = TRUE)
   msg <- tryCatch(
     require_study_library("update", project = withr::local_tempdir(),
                           library = "/home/u/R"),
