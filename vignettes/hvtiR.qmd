@@ -117,9 +117,10 @@ i Remote was not consulted; versions shown are installed versions only.
 ## Installing and updating
 
 In a project with nothing installed yet, install everything. hvtiR installs
-only into a study's library or another renv project's, never your personal
-one: outside a project `install()` and `update()` stop and say which `.Rproj`
-to open.
+only into a study's library or another renv project's: outside a project
+`install()` and `update()` stop and say which `.Rproj` to open. The message also
+names `personal = TRUE`, for package development, which installs into the first
+library on `.libPaths()`. Never use it for study work.
 
 ```{r install, eval = FALSE}
 hvtiR::install()
