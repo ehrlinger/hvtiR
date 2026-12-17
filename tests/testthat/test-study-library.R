@@ -16,7 +16,7 @@ test_that("require_study_library stops when no project is active", {
   expect_error(
     require_study_library("update", project = "", library = "/home/u/R",
                           study = NULL),
-    "personal library"
+    ".libPaths()", fixed = TRUE
   )
   expect_error(
     require_study_library("update", project = "", library = "/home/u/R",
@@ -29,7 +29,7 @@ test_that("require_study_library stops on a library outside the project", {
   project <- withr::local_tempdir()
   expect_error(
     require_study_library("update", project = project, library = "/home/u/R"),
-    "personal library"
+    ".libPaths()", fixed = TRUE
   )
 })
 
@@ -100,8 +100,8 @@ test_that("update() and install() stop before pak outside a study project", {
     pak_install = function(specs) stop("pak ran")
   )
   withr::local_envvar(RENV_PROJECT = "")
-  expect_error(update(), "personal library")
-  expect_error(install(), "personal library")
+  expect_error(update(), ".libPaths()", fixed = TRUE)
+  expect_error(install(), ".libPaths()", fixed = TRUE)
 })
 
 test_that("the status table opens with the missing project", {
@@ -195,4 +195,15 @@ test_that("the refusal names personal = TRUE for package development", {
     error = conditionMessage
   )
   expect_match(msg, "hvtiR::update(personal = TRUE)", fixed = TRUE)
+})
+
+test_that("the refusal and status line do not call the library personal", {
+  # The session library is the first on .libPaths(), which can be a shared one.
+  msg <- tryCatch(
+    require_study_library("install", project = "", library = "/home/u/R",
+                          study = NULL, candidate = NULL),
+    error = conditionMessage
+  )
+  expect_no_match(msg, "your personal library", fixed = TRUE)
+  expect_no_match(paste(not_in_project_lines(), collapse = " "), "personal library", fixed = TRUE)
 })
