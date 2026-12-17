@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">hvtiR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,14 @@
       <small>Source: <a href="https://github.com/ehrlinger/hvtiR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.3.16" id="hvtir-1316">hvtiR 1.3.16<a class="anchor" aria-label="anchor" href="#hvtir-1316"></a></h2>
+<ul><li><p>Catalog versions refreshed from <code>main</code>: <code>ggRandomForests</code> dev 4.0.1 to 4.1.0; <code>ggBoostedTrees</code> dev 0.10.5 to 0.10.6; <code>hvtiRtemplates</code> dev 1.7.6 to 1.7.7. The catalog ships in the package, so its recorded versions are content rather than bookkeeping; <code>members.json</code>, built from it, carries no member versions, only hvtiR’s own in <code>generated_from</code>.</p></li>
+<li><p>Family floors refreshed from <code>main</code>: <code>hvtiRtemplates</code> Suggests <code>hvtiPlotR</code> (&gt;= 2.8.26) to (&gt;= 2.8.29). <code>family-floors.csv</code> ships in the package and records the version floors members declare on one another.</p></li>
+<li><p>When <code><a href="../reference/install.html">install()</a></code> or <code><a href="../reference/update.html">update()</a></code> stops because the session is not in a study project, the message now also names <code>personal = TRUE</code>, the way to install into the session’s library, the first on <code><a href="https://rdrr.io/r/base/libPaths.html" class="external-link">.libPaths()</a></code>, when developing a family package. It names that library.</p></li>
+<li><p>Outside a study, the refusal from <code><a href="../reference/install.html">install()</a></code> and <code><a href="../reference/update.html">update()</a></code>, the <code><a href="../reference/status.html">status()</a></code> and <code><a href="../reference/doctor.html">doctor()</a></code> line, and the <code><a href="../reference/install.html">install()</a></code> help no longer call the session’s library “your personal library”. They name it as the first library on <code><a href="https://rdrr.io/r/base/libPaths.html" class="external-link">.libPaths()</a></code>, which can be a shared one.</p></li>
+<li><p>The README, the hvtiR vignette and “Start here” no longer say hvtiR never installs into your personal library: they name <code>personal = TRUE</code>, which the refusal outside a project now names too, and say it installs into the first library on <code><a href="https://rdrr.io/r/base/libPaths.html" class="external-link">.libPaths()</a></code>, for package development and never for study work. They also say the default needs an active renv project library, and that the refusal names the <code>.Rproj</code> to open or, for a study with no renv library yet, <code><a href="../reference/setup.html">hvtiR::setup()</a></code>.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.3.15" id="hvtir-1315">hvtiR 1.3.15<a class="anchor" aria-label="anchor" href="#hvtir-1315"></a></h2>
 <ul><li><p>Catalog versions refreshed from <code>main</code>: <code>hvtiRtemplates</code> dev 1.7.4 to 1.7.5. The catalog ships in the package and is published as <code>members.json</code>, so its recorded versions are content rather than bookkeeping.</p></li>
