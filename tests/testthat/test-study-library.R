@@ -178,3 +178,21 @@ test_that("update(personal = TRUE) gets past the guard outside a study", {
   expect_error(update(personal = TRUE), "status\\(\\) ran")
   expect_error(update(personal = "yes"), "personal")
 })
+
+test_that("the refusal names personal = TRUE for package development", {
+  msg <- tryCatch(
+    require_study_library("install", project = "", library = "/home/u/R",
+                          study = NULL, candidate = NULL),
+    error = conditionMessage
+  )
+  expect_match(msg, "hvtiR::install(personal = TRUE)", fixed = TRUE)
+  # It installs into the session library, the first on .libPaths(), which can be a shared one: name it.
+  expect_match(gsub("\\s+", " ", msg), "(personal = TRUE)` installs into '/home/u/R'", fixed = TRUE)
+  expect_no_match(msg, "(personal = TRUE)` installs into your personal library", fixed = TRUE)
+  msg <- tryCatch(
+    require_study_library("update", project = withr::local_tempdir(),
+                          library = "/home/u/R"),
+    error = conditionMessage
+  )
+  expect_match(msg, "hvtiR::update(personal = TRUE)", fixed = TRUE)
+})
