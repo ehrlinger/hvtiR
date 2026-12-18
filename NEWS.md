@@ -9,6 +9,11 @@ Version: 1.3.17
   The rerun command `setup()` offers when it stops always names `workspace_prefs`, so an older hvtiR running it keeps
   your choice.
 
+* Catalog versions refreshed from CRAN: `ggRandomForests` CRAN 4.0.0 to
+  4.1.0. The catalog ships in the package, so its recorded versions are
+  content rather than bookkeeping; `members.json`, built from it, carries no
+  member versions, only hvtiR's own in `generated_from`.
+
 # hvtiR 1.3.16
 
 * Catalog versions refreshed from `main`: `ggRandomForests` dev 4.0.1 to
