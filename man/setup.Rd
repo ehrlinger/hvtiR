@@ -40,7 +40,8 @@ left unchanged.}
 
 \item{workspace_prefs}{Whether to rewrite the user's RStudio preferences so
 that \code{.RData} is neither restored nor saved. These are global preferences:
-\code{TRUE} changes them for every project that user opens. The default,
+\code{TRUE} changes them for every project that user opens that does not set
+its own (an \code{.Rproj} saying \code{Yes} or \code{No} overrides them). The default,
 \code{FALSE}, leaves them as they are.}
 
 \item{...}{Passed to \code{hvtiRutilities::study_setup()}, such as \code{cleanup},

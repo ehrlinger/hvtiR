@@ -1522,7 +1522,7 @@ no_fresh_r <- function(script, capture = FALSE) {
   list(status = 0L, output = "HVTIR_VERSION=FALSE")
 }
 
-test_that("the guard's offered command keeps workspace_prefs = TRUE", {
+test_that("the guard's offered command keeps workspace_prefs either way", {
   local_mocked_bindings(
     renv_state = function(...) "active",
     run_outside_project = no_fresh_r
@@ -1533,6 +1533,13 @@ test_that("the guard's offered command keeps workspace_prefs = TRUE", {
     error = conditionMessage
   )
   expect_match(err, "workspace_prefs = TRUE", fixed = TRUE)
+  # The command may run under an hvtiR whose default was TRUE, so an explicit
+  # FALSE is quoted too.
+  err <- tryCatch(
+    setup("A study", 7L, workspace_prefs = FALSE),
+    error = conditionMessage
+  )
+  expect_match(err, "workspace_prefs = FALSE", fixed = TRUE)
 })
 
 test_that("the guard's offered command keeps upgrade = FALSE", {
@@ -1546,7 +1553,10 @@ test_that("the guard's offered command keeps upgrade = FALSE", {
     error = conditionMessage
   )
   # Copied without it, a study in revision moves its locked versions.
-  expect_match(gsub("\\s+", " ", err), "7L, upgrade = FALSE)", fixed = TRUE)
+  expect_match(
+    gsub("\\s+", " ", err), "7L, workspace_prefs = FALSE, upgrade = FALSE)",
+    fixed = TRUE
+  )
 })
 
 test_that("the guard's offered command binds ... as setup() bound it", {
@@ -1725,9 +1735,8 @@ test_that("setup inside the study's project reruns itself outside it", {
   expect_match(run, 'hvtiR::setup(root = "/studies/demo"', fixed = TRUE)
   expect_match(run, "adopt = TRUE", fixed = TRUE)
   expect_match(run, "cleanup = FALSE", fixed = TRUE)
-  # RStudio's preferences belong to this session; the child has no RStudio,
-  # and its default leaves them alone.
-  expect_no_match(run, "workspace_prefs = TRUE", fixed = TRUE)
+  # RStudio's preferences belong to this session; the child has no RStudio.
+  expect_match(run, "workspace_prefs = FALSE", fixed = TRUE)
   expect_true(isTRUE(log$prefs))
   expect_identical(opened, "/studies/demo")
 })
@@ -3005,12 +3014,13 @@ test_that("the study folder list matches hvtiRutilities", {
 test_that("setup_command names every formal once dots carry anything", {
   expect_identical(
     setup_command("/s", "A", 7L),
-    'hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L)'
+    paste0('hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L, ',
+           "workspace_prefs = FALSE)")
   )
   expect_identical(
     setup_command("/s", "A", 7L, adopt = TRUE),
     paste0('hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L, ',
-           "adopt = TRUE)")
+           "adopt = TRUE, workspace_prefs = FALSE)")
   )
   expect_match(
     setup_command("/s", "A", 7L, dots = list(cleanup = FALSE)),
@@ -3408,7 +3418,8 @@ test_that("the quoted command names derived_from and drops the NULL ID", {
   expect_no_match(cmd, "study_tracker_id")
   expect_identical(
     setup_command("/s", "A", 7L),
-    'hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L)'
+    paste0('hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L, ',
+           "workspace_prefs = FALSE)")
   )
 })
 

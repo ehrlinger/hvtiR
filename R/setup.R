@@ -1874,6 +1874,7 @@ study_root_or_abort <- function(study_root) {
 #'
 #' Every formal is named once `dots` carries anything: one left off would
 #' take an unnamed argument by position, or a short name by partial matching.
+#' `workspace_prefs` is named always, since its default was once `TRUE`.
 #' @param root,study,study_tracker_id,adopt,workspace_prefs,upgrade As for
 #'   [setup()].
 #' @param dots `list(...)` from [setup()].
@@ -1889,9 +1890,9 @@ setup_command <- function(root, study, study_tracker_id, adopt = FALSE,
            list(root = root, study = study,
                 study_tracker_id = study_tracker_id)),
     if (all_formals || isTRUE(adopt)) list(adopt = adopt),
-    if (all_formals || isTRUE(workspace_prefs)) {
-      list(workspace_prefs = workspace_prefs)
-    },
+    # Always quoted: the command may run under an hvtiR whose default was
+    # TRUE, which would rewrite RStudio's preferences against the choice.
+    list(workspace_prefs = workspace_prefs),
     if (all_formals || isFALSE(upgrade)) list(upgrade = upgrade),
     dots
   )))
@@ -2182,7 +2183,8 @@ guard_session <- function(root, study, study_tracker_id,
 #'   left unchanged.
 #' @param workspace_prefs Whether to rewrite the user's RStudio preferences so
 #'   that `.RData` is neither restored nor saved. These are global preferences:
-#'   `TRUE` changes them for every project that user opens. The default,
+#'   `TRUE` changes them for every project that user opens that does not set
+#'   its own (an `.Rproj` saying `Yes` or `No` overrides them). The default,
 #'   `FALSE`, leaves them as they are.
 #' @param ... Passed to `hvtiRutilities::study_setup()`, such as `cleanup`,
 #'   `template_dir` or `owner`. `renv` is not accepted: `setup()` always uses
