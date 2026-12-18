@@ -238,7 +238,7 @@ exact template copies it holds; pass cleanup = FALSE to keep them. (Yes/no/cance
 </h3>
 <p>In order, <code><a href="../reference/setup.html">setup()</a></code>:</p>
 <ul>
-<li>turns off RStudio’s <code>.RData</code> restore and save, for you rather than for the study (<code>workspace_prefs = FALSE</code> leaves them alone);</li>
+<li>with <code>workspace_prefs = TRUE</code>, turns off RStudio’s <code>.RData</code> restore and save, for you rather than for the study, in every project you open that does not set its own (check an adopted study’s <code>.Rproj</code> options); by default it leaves your RStudio preferences alone;</li>
 <li>writes the study’s identity to <code>_study.yml</code>, adding a project file when there is none, and deletes the files listed above if you are adopting;</li>
 <li>declares <code>hvtiR</code>, every family member and the standard analysis packages in the study’s <code>DESCRIPTION</code>;</li>
 <li>installs them into the study’s own library and records them in <code>renv.lock</code>;</li>

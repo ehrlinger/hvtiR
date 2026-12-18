@@ -395,8 +395,10 @@ the study’s remote, when it has one, the next time a push gets through.
 In order,
 [`setup()`](https://ehrlinger.github.io/hvtiR/reference/setup.md):
 
-- turns off RStudio’s `.RData` restore and save, for you rather than for
-  the study (`workspace_prefs = FALSE` leaves them alone);
+- with `workspace_prefs = TRUE`, turns off RStudio’s `.RData` restore
+  and save, for you rather than for the study, in every project you open
+  that does not set its own (check an adopted study’s `.Rproj` options);
+  by default it leaves your RStudio preferences alone;
 - writes the study’s identity to `_study.yml`, adding a project file
   when there is none, and deletes the files listed above if you are
   adopting;

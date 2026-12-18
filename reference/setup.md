@@ -1,8 +1,8 @@
 # Set up a study's environment
 
 The one command a study needs before analysis. In order: checks R,
-installs renv if it is missing, and turns off RStudio's `.RData` restore
-and save (a preference for the user, not the study; see
+installs renv if it is missing, and, if asked, turns off RStudio's
+`.RData` restore and save (a preference for the user, not the study; see
 `workspace_prefs`); runs `hvtiRutilities::study_setup()` with renv on,
 which cleans up template copies before renv when adopting; declares
 `hvtiR`, every member, the packages they need and the team's standard
@@ -19,7 +19,7 @@ setup(
   root = NULL,
   adopt = FALSE,
   upgrade = TRUE,
-  workspace_prefs = TRUE,
+  workspace_prefs = FALSE,
   ...,
   derived_from = NULL
 )
@@ -61,8 +61,10 @@ setup(
 - workspace_prefs:
 
   Whether to rewrite the user's RStudio preferences so that `.RData` is
-  neither restored nor saved. The default, `TRUE`, applies to every
-  project that user opens. `FALSE` leaves them as they are.
+  neither restored nor saved. These are global preferences: `TRUE`
+  changes them for every project that user opens that does not set its
+  own (an `.Rproj` saying `Yes` or `No` overrides them). The default,
+  `FALSE`, leaves them as they are.
 
 - ...:
 
