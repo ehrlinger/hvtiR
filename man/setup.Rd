@@ -10,7 +10,7 @@ setup(
   root = NULL,
   adopt = FALSE,
   upgrade = TRUE,
-  workspace_prefs = TRUE,
+  workspace_prefs = FALSE,
   ...,
   derived_from = NULL
 )
@@ -39,8 +39,10 @@ package the install would move then stops the run and \code{renv.lock} is
 left unchanged.}
 
 \item{workspace_prefs}{Whether to rewrite the user's RStudio preferences so
-that \code{.RData} is neither restored nor saved. The default, \code{TRUE}, applies
-to every project that user opens. \code{FALSE} leaves them as they are.}
+that \code{.RData} is neither restored nor saved. These are global preferences:
+\code{TRUE} changes them for every project that user opens that does not set
+its own (an \code{.Rproj} saying \code{Yes} or \code{No} overrides them). The default,
+\code{FALSE}, leaves them as they are.}
 
 \item{...}{Passed to \code{hvtiRutilities::study_setup()}, such as \code{cleanup},
 \code{template_dir} or \code{owner}. \code{renv} is not accepted: \code{setup()} always uses
@@ -59,8 +61,8 @@ and the packages left out.
 }
 \description{
 The one command a study needs before analysis. In order: checks R, installs
-renv if it is missing, and turns off RStudio's \code{.RData} restore and save
-(a preference for the user, not the study; see \code{workspace_prefs});
+renv if it is missing, and, if asked, turns off RStudio's \code{.RData} restore
+and save (a preference for the user, not the study; see \code{workspace_prefs});
 runs \code{hvtiRutilities::study_setup()} with renv on, which cleans up template
 copies before renv when adopting; declares \code{hvtiR}, every member, the
 packages they need and the team's standard analysis packages in the

@@ -1874,13 +1874,14 @@ study_root_or_abort <- function(study_root) {
 #'
 #' Every formal is named once `dots` carries anything: one left off would
 #' take an unnamed argument by position, or a short name by partial matching.
+#' `workspace_prefs` is named always, since its default was once `TRUE`.
 #' @param root,study,study_tracker_id,adopt,workspace_prefs,upgrade As for
 #'   [setup()].
 #' @param dots `list(...)` from [setup()].
 #' @return The call, deparsed.
 #' @noRd
 setup_command <- function(root, study, study_tracker_id, adopt = FALSE,
-                          workspace_prefs = TRUE, upgrade = TRUE,
+                          workspace_prefs = FALSE, upgrade = TRUE,
                           dots = list()) {
   all_formals <- length(dots) > 0L
   deparse1(as.call(c(
@@ -1889,9 +1890,9 @@ setup_command <- function(root, study, study_tracker_id, adopt = FALSE,
            list(root = root, study = study,
                 study_tracker_id = study_tracker_id)),
     if (all_formals || isTRUE(adopt)) list(adopt = adopt),
-    if (all_formals || isFALSE(workspace_prefs)) {
-      list(workspace_prefs = workspace_prefs)
-    },
+    # Always quoted: the command may run under an hvtiR whose default was
+    # TRUE, which would rewrite RStudio's preferences against the choice.
+    list(workspace_prefs = workspace_prefs),
     if (all_formals || isFALSE(upgrade)) list(upgrade = upgrade),
     dots
   )))
@@ -1950,7 +1951,7 @@ adopt_before_rerun <- function(target, adopt, cleanup = NULL) {
 #'   result of the rerun.
 #' @noRd
 guard_session <- function(root, study, study_tracker_id,
-                          adopt = FALSE, workspace_prefs = TRUE,
+                          adopt = FALSE, workspace_prefs = FALSE,
                           upgrade = TRUE, dots = list()) {
   active <- renv_state() == "active"
   guess <- if (is.null(root)) cheap_study_root() else root
@@ -2066,8 +2067,8 @@ guard_session <- function(root, study, study_tracker_id,
 #' Set up a study's environment
 #'
 #' The one command a study needs before analysis. In order: checks R, installs
-#' renv if it is missing, and turns off RStudio's `.RData` restore and save
-#' (a preference for the user, not the study; see `workspace_prefs`);
+#' renv if it is missing, and, if asked, turns off RStudio's `.RData` restore
+#' and save (a preference for the user, not the study; see `workspace_prefs`);
 #' runs `hvtiRutilities::study_setup()` with renv on, which cleans up template
 #' copies before renv when adopting; declares `hvtiR`, every member, the
 #' packages they need and the team's standard analysis packages in the
@@ -2181,8 +2182,10 @@ guard_session <- function(root, study, study_tracker_id,
 #'   package the install would move then stops the run and `renv.lock` is
 #'   left unchanged.
 #' @param workspace_prefs Whether to rewrite the user's RStudio preferences so
-#'   that `.RData` is neither restored nor saved. The default, `TRUE`, applies
-#'   to every project that user opens. `FALSE` leaves them as they are.
+#'   that `.RData` is neither restored nor saved. These are global preferences:
+#'   `TRUE` changes them for every project that user opens that does not set
+#'   its own (an `.Rproj` saying `Yes` or `No` overrides them). The default,
+#'   `FALSE`, leaves them as they are.
 #' @param ... Passed to `hvtiRutilities::study_setup()`, such as `cleanup`,
 #'   `template_dir` or `owner`. `renv` is not accepted: `setup()` always uses
 #'   renv, so use `hvtiRutilities::study_setup()` directly for a study without
@@ -2203,7 +2206,7 @@ guard_session <- function(root, study, study_tracker_id,
 #' )
 #' }
 setup <- function(study, study_tracker_id = NULL, root = NULL, adopt = FALSE,
-                  upgrade = TRUE, workspace_prefs = TRUE, ...,
+                  upgrade = TRUE, workspace_prefs = FALSE, ...,
                   derived_from = NULL) {
   if (getRversion() < MIN_R_VERSION) {
     cli::cli_abort(

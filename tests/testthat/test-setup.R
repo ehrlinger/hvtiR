@@ -166,7 +166,7 @@ local_setup <- function(run_status = 0L,
 test_that("setup runs prefs, study_setup, declare, install, then hands over", {
   root <- withr::local_tempdir()
   log <- local_setup()
-  setup("A study", 7L, root = root)
+  setup("A study", 7L, root = root, workspace_prefs = TRUE)
   expect_identical(
     log$steps,
     c(
@@ -674,7 +674,7 @@ test_that("a missing renv is installed through pak before study_setup", {
   expect_identical(log$pak, list("renv"))
   expect_identical(
     log$steps,
-    c("pak", "prefs", "study_setup", "declare", "child1", "pak_lib",
+    c("pak", "study_setup", "declare", "child1", "pak_lib",
       "pak_lib", "run", "open")
   )
 })
@@ -1488,6 +1488,14 @@ test_that("no _study.yml stops before hvtiRutilities can be installed", {
   expect_error(setup("A study", 7L), "[Pp]ass .*root")
 })
 
+test_that("by default setup() leaves RStudio's preferences alone", {
+  root <- withr::local_tempdir()
+  log <- local_setup()
+  setup("A study", 7L, root = root)
+  expect_false("prefs" %in% log$steps)
+  expect_true("study_setup" %in% log$steps)
+})
+
 test_that("workspace_prefs = FALSE leaves RStudio's preferences alone", {
   root <- withr::local_tempdir()
   log <- local_setup()
@@ -1514,12 +1522,19 @@ no_fresh_r <- function(script, capture = FALSE) {
   list(status = 0L, output = "HVTIR_VERSION=FALSE")
 }
 
-test_that("the guard's offered command keeps workspace_prefs = FALSE", {
+test_that("the guard's offered command keeps workspace_prefs either way", {
   local_mocked_bindings(
     renv_state = function(...) "active",
     run_outside_project = no_fresh_r
   )
   withr::local_envvar(RENV_PROJECT = "/studies/demo")
+  err <- tryCatch(
+    setup("A study", 7L, workspace_prefs = TRUE),
+    error = conditionMessage
+  )
+  expect_match(err, "workspace_prefs = TRUE", fixed = TRUE)
+  # The command may run under an hvtiR whose default was TRUE, so an explicit
+  # FALSE is quoted too.
   err <- tryCatch(
     setup("A study", 7L, workspace_prefs = FALSE),
     error = conditionMessage
@@ -1538,7 +1553,10 @@ test_that("the guard's offered command keeps upgrade = FALSE", {
     error = conditionMessage
   )
   # Copied without it, a study in revision moves its locked versions.
-  expect_match(gsub("\\s+", " ", err), "7L, upgrade = FALSE)", fixed = TRUE)
+  expect_match(
+    gsub("\\s+", " ", err), "7L, workspace_prefs = FALSE, upgrade = FALSE)",
+    fixed = TRUE
+  )
 })
 
 test_that("the guard's offered command binds ... as setup() bound it", {
@@ -1707,7 +1725,9 @@ test_that("setup inside the study's project reruns itself outside it", {
     set_workspace_prefs = function() log$prefs <- TRUE
   )
   withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
-  out <- setup("A study", 7L, adopt = TRUE, cleanup = FALSE)
+  out <- setup(
+    "A study", 7L, adopt = TRUE, cleanup = FALSE, workspace_prefs = TRUE
+  )
   expect_identical(out, log$result)
   # The check for hvtiR, then the run.
   expect_length(log$scripts, 2L)
@@ -2994,16 +3014,17 @@ test_that("the study folder list matches hvtiRutilities", {
 test_that("setup_command names every formal once dots carry anything", {
   expect_identical(
     setup_command("/s", "A", 7L),
-    'hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L)'
+    paste0('hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L, ',
+           "workspace_prefs = FALSE)")
   )
   expect_identical(
     setup_command("/s", "A", 7L, adopt = TRUE),
     paste0('hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L, ',
-           "adopt = TRUE)")
+           "adopt = TRUE, workspace_prefs = FALSE)")
   )
   expect_match(
     setup_command("/s", "A", 7L, dots = list(cleanup = FALSE)),
-    "adopt = FALSE, workspace_prefs = TRUE, upgrade = TRUE, cleanup = FALSE",
+    "adopt = FALSE, workspace_prefs = FALSE, upgrade = TRUE, cleanup = FALSE",
     fixed = TRUE
   )
 })
@@ -3397,7 +3418,8 @@ test_that("the quoted command names derived_from and drops the NULL ID", {
   expect_no_match(cmd, "study_tracker_id")
   expect_identical(
     setup_command("/s", "A", 7L),
-    'hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L)'
+    paste0('hvtiR::setup(root = "/s", study = "A", study_tracker_id = 7L, ',
+           "workspace_prefs = FALSE)")
   )
 })
 
