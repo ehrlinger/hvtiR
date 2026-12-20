@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">hvtiR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,10 @@
       <small>Source: <a href="https://github.com/ehrlinger/hvtiR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.3.18" id="hvtir-1318">hvtiR 1.3.18<a class="anchor" aria-label="anchor" href="#hvtir-1318"></a></h2>
+<ul><li>Catalog versions refreshed from <code>main</code>: <code>hvtiRtemplates</code> dev 1.7.7 to 1.7.8. The catalog ships in the package, so its recorded versions are content rather than bookkeeping; <code>members.json</code>, built from it, carries no member versions, only hvtiR’s own in <code>generated_from</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.3.17" id="hvtir-1317">hvtiR 1.3.17<a class="anchor" aria-label="anchor" href="#hvtir-1317"></a></h2>
 <ul><li><p><code><a href="../reference/setup.html">setup()</a></code> no longer rewrites your RStudio preferences unless you ask: <code>workspace_prefs</code> now defaults to <code>FALSE</code>. Those preferences are global, so <code>TRUE</code> turns off <code>.RData</code> restore and save in every project you open that does not set its own: an <code>.Rproj</code> saying <code>Yes</code> or <code>No</code> overrides them. Pass <code>workspace_prefs = TRUE</code> to keep the old behaviour. The rerun command <code><a href="../reference/setup.html">setup()</a></code> offers when it stops always names <code>workspace_prefs</code>, so an older hvtiR running it keeps your choice.</p></li>
