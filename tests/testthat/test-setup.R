@@ -1695,8 +1695,8 @@ test_that("an old hvtiRutilities and root NULL install nothing first", {
 
 # setup() from inside a project starts a fresh R outside any project itself.
 
-# A root as setup() passes it to the fresh R: absolute, so on Windows
-# "/studies/demo" gains the current drive.
+# An absolute root as setup() passes it to the fresh R: on Windows
+# "/studies/demo" gains the drive of the working directory.
 passed_root <- function(path) {
   normalizePath(path, winslash = "/", mustWork = FALSE)
 }
@@ -2097,12 +2097,18 @@ test_that("relative paths reach the fresh R as this session's", {
   withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
   setup("A study", 7L, root = "new-study", adopt = TRUE, template_dir = "tpl")
   run <- paste(log$scripts[[2L]], collapse = " ")
-  # Neither folder exists, so on Windows the 8.3 short form of the working
-  # directory survives normalizing; the expected paths are built the same way.
-  root <- passed_root(file.path(getwd(), "new-study"))
-  tpl <- passed_root(file.path(getwd(), "tpl"))
-  expect_match(run, paste0('root = "', root, '"'), fixed = TRUE)
-  expect_match(run, paste0('template_dir = "', tpl, '"'), fixed = TRUE)
+  # Check where each path points, not how it is spelled: on Windows a folder
+  # that does not exist yet keeps the working directory's 8.3 short form.
+  wanted <- c(root = "new-study", template_dir = "tpl")
+  for (name in names(wanted)) {
+    p <- sub(paste0(".*", name, ' = "([^"]*)".*'), "\\1", run)
+    expect_match(p, "^(/|[A-Za-z]:/)")
+    expect_identical(basename(p), wanted[[name]])
+    expect_identical(
+      normalizePath(dirname(p), winslash = "/"),
+      normalizePath(here, winslash = "/")
+    )
+  }
 })
 
 test_that("on Windows a session holding the study's DLLs is not rerun", {
