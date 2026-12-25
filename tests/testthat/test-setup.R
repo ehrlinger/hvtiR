@@ -1695,6 +1695,12 @@ test_that("an old hvtiRutilities and root NULL install nothing first", {
 
 # setup() from inside a project starts a fresh R outside any project itself.
 
+# A root as setup() passes it to the fresh R: absolute, so on Windows
+# "/studies/demo" gains the current drive.
+passed_root <- function(path) {
+  normalizePath(path, winslash = "/", mustWork = FALSE)
+}
+
 # Stands in for run_outside_project(): records each script, answers the
 # check for hvtiR with `found` (the version the fresh R loads, or "FALSE"),
 # and saves `result` where the run asks.
@@ -1732,13 +1738,16 @@ test_that("setup inside the study's project reruns itself outside it", {
   # The check for hvtiR, then the run.
   expect_length(log$scripts, 2L)
   run <- gsub("\\s+", " ", paste(log$scripts[[2L]], collapse = " "))
-  expect_match(run, 'hvtiR::setup(root = "/studies/demo"', fixed = TRUE)
+  expect_match(
+    run, paste0('hvtiR::setup(root = "', passed_root("/studies/demo"), '"'),
+    fixed = TRUE
+  )
   expect_match(run, "adopt = TRUE", fixed = TRUE)
   expect_match(run, "cleanup = FALSE", fixed = TRUE)
   # RStudio's preferences belong to this session; the child has no RStudio.
   expect_match(run, "workspace_prefs = FALSE", fixed = TRUE)
   expect_true(isTRUE(log$prefs))
-  expect_identical(opened, "/studies/demo")
+  expect_identical(opened, passed_root("/studies/demo"))
 })
 
 test_that("a session in another project reruns setup for the named root", {
@@ -1753,7 +1762,9 @@ test_that("a session in another project reruns setup for the named root", {
   withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
   setup("A study", 7L, root = "/studies/other")
   run <- paste(log$scripts[[2L]], collapse = " ")
-  expect_match(run, 'root = "/studies/other"', fixed = TRUE)
+  expect_match(
+    run, paste0('root = "', passed_root("/studies/other"), '"'), fixed = TRUE
+  )
 })
 
 test_that("the adopt question the fresh R cannot ask is asked here", {
@@ -1849,7 +1860,10 @@ test_that("setup refuses when a fresh R cannot load hvtiR", {
   err <- tryCatch(setup("A study", 7L), error = conditionMessage)
   expect_match(err, "cannot load", fixed = TRUE)
   expect_match(err, "Close Project", fixed = TRUE)
-  expect_match(err, "hvtiR::setup(root = \"/studies/demo\"", fixed = TRUE)
+  expect_match(
+    err, paste0('hvtiR::setup(root = "', passed_root("/studies/demo"), '"'),
+    fixed = TRUE
+  )
   # Only the check ran.
   expect_length(log$scripts, 1L)
 })
@@ -1993,7 +2007,10 @@ test_that("setup refuses when the fresh R's older hvtiR cannot be updated", {
   expect_match(err, format(mine), fixed = TRUE)
   expect_match(err, "Updating it there failed", fixed = TRUE)
   expect_match(err, "hvtiR:::run_outside_project(f)", fixed = TRUE)
-  expect_match(err, "hvtiR::setup(root = \"/studies/demo\"", fixed = TRUE)
+  expect_match(
+    err, paste0('hvtiR::setup(root = "', passed_root("/studies/demo"), '"'),
+    fixed = TRUE
+  )
   # The check and the update ran; the older setup() never did.
   expect_length(log$scripts, 2L)
 })
@@ -2045,7 +2062,10 @@ test_that("a failed run in the fresh R stops and opens nothing", {
   withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
   err <- tryCatch(setup("A study", 7L), error = conditionMessage)
   expect_match(err, "exit status 1", fixed = TRUE)
-  expect_match(err, "hvtiR::setup(root = \"/studies/demo\"", fixed = TRUE)
+  expect_match(
+    err, paste0('hvtiR::setup(root = "', passed_root("/studies/demo"), '"'),
+    fixed = TRUE
+  )
   expect_false(opened)
 })
 
@@ -2077,9 +2097,12 @@ test_that("relative paths reach the fresh R as this session's", {
   withr::local_envvar(RENV_PROJECT = "/studies/demo", HVTIR_SETUP_CHILD = NA)
   setup("A study", 7L, root = "new-study", adopt = TRUE, template_dir = "tpl")
   run <- paste(log$scripts[[2L]], collapse = " ")
-  base <- normalizePath(here, winslash = "/")
-  expect_match(run, paste0('root = "', base, '/new-study"'), fixed = TRUE)
-  expect_match(run, paste0('template_dir = "', base, '/tpl"'), fixed = TRUE)
+  # Neither folder exists, so on Windows the 8.3 short form of the working
+  # directory survives normalizing; the expected paths are built the same way.
+  root <- passed_root(file.path(getwd(), "new-study"))
+  tpl <- passed_root(file.path(getwd(), "tpl"))
+  expect_match(run, paste0('root = "', root, '"'), fixed = TRUE)
+  expect_match(run, paste0('template_dir = "', tpl, '"'), fixed = TRUE)
 })
 
 test_that("on Windows a session holding the study's DLLs is not rerun", {
